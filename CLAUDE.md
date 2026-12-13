@@ -8,7 +8,8 @@ Ce fichier garde le contexte et la mémoire du projet, pour reprendre le travail
 Site web (d'abord pensé comme web app iPhone) pour praticiens en **réflexologie, médecine chinoise (MTC) et approches assimilées**.
 Contexte suisse romand : facturation Tarif 590, LPD (données de santé = données sensibles).
 
-- Fichier unique : `index.html` (HTML + CSS + JS, sans dépendance ni build).
+- HTML + CSS + modules JavaScript, **sans dépendance ni build**. Voir `README.md` (« Où modifier quoi »).
+- Ouverture : serveur local (`python3 -m http.server`) ou GitHub Pages ; pas de double-clic (modules ES).
 - Données en `localStorage` (clé `carnet-soins-v1`), clients **fictifs** de démonstration.
 - Version publiée aussi comme artefact Claude : https://claude.ai/artifact/T6939UoSftRozz5L3fVBxp
 - Langue de l'interface et des échanges : **français**.
@@ -33,19 +34,48 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 ## Choix de design
 
-- Style du pied : **B « trait fin »** (contour fin, zones en pointillé, noms des grandes zones). Le style C (couleurs par système) reste dans le code : `const STYLE='B'` → mettre `'C'` pour y revenir.
+- Style du pied : **B « trait fin »** (contour fin, zones en pointillé, noms des grandes zones). Le style C (couleurs par système) reste disponible : `CONFIG.styleCarte` dans `js/config.js`.
 - Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`) pour ne pas se confondre avec les couleurs par système.
 - Bandeau bleu nuit `#1f2a44`, accent vermillon `#d9472b`, polices Outfit + Inter.
 - Convention des vues plantaires : pied gauche à gauche, gros orteils vers l'intérieur.
 - Les tracés réflexes sont **schématiques** (d'après les planches courantes) et varient selon les écoles : à valider par l'utilisateur.
 
-## Repères techniques
+## Organisation du code
 
-- Zones : objet `Z` (`common`, `D`, `G`), formes `['e'|'c'|'r'|'p', …]` en coordonnées 200×470, pied droit avec bord médial à gauche ; le pied gauche est un miroir. Clé de zone : `'G:foie'`, `'D:plexus'`.
-- Systèmes des zones : `ZS` et `SYS`.
-- Méridiens et points : tableau `M`, liste à plat `PTS`. Points du pied : `FP`.
-- Contours : `OUT` (plante), `DOS` (dessus avec cheville), `TEND` (repères).
-- Routage par hash : `#clients`, `#client-ID`, `#seance-ID`, `#carte`, `#atlas`, `#quiz`.
+```
+index.html            squelette (en-tête, <main id="app">), charge js/app.js
+css/theme.css         variables : couleurs (clair/sombre), polices, mesures
+css/base.css          éléments et composants communs (boutons, champs, cartes, pastilles…)
+css/vues.css          en-tête, dessins du pied, légendes, évolution, atlas, révision
+js/app.js             ONGLETS (onglets visibles) et ECRANS (#client-ID, #seance-ID), navigation par hash
+js/config.js          CONFIG (style de carte, clé de stockage, langue), SENSIBILITE, POINT
+js/textes/fr.js       objet T : tous les textes ; js/textes/index.js choisit la langue
+js/donnees/
+  zones-pied.js       SYSTEMES, ZONES_PIED { G, D } : { id, nom, systeme, formes }
+  contours-pied.js    CONTOUR_PLANTE, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES
+  meridiens.js        ELEMENTS, MERIDIENS (code, abreviation, nom, element, yinYang, heures, nbPoints, points), POINTS, pointParCode
+  points-pied.js      POINTS_PIED : { code, vue: 'dessus'|'plante', x, y }
+  cabinet.js          CONTRE_INDICATIONS, MODELES_NOTES
+  demo.js             donneesDemo()
+js/outils/            formes.js (rect/ellipse/cercle/trace → SVG, surface, contient), dates.js, texte.js (esc, pluriel, identifiant),
+                      stockage.js (store.db, store.brouillon, enregistrer, reinitialiser, client, seance, seancesDe), dom.js, hasard.js
+js/composants/        pied.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…), horloge.js
+js/vues/              clients, client, seance, carte, atlas, revision — chacune exporte afficherX()
+assets/CREDITS.md     licences des images
+```
+
+Conventions :
+- Repère des dessins du pied : 200 × 470, **pied droit, bord intérieur à gauche** ; le pied gauche est un miroir.
+- Clé de zone dans les séances : `'G:foie'`, `'D:plexus'` → **ne jamais renommer un `id` de zone** (données existantes).
+- Les textes de contre-indications servent de valeur enregistrée : les changer décoche chez les clients existants.
+- Toute donnée saisie passe par `esc()` avant d'être insérée en HTML.
+- Routes : `#clients`, `#client-ID`, `#seance-ID`, `#carte`, `#atlas`, `#quiz`.
+- Tester : `python3 -m http.server` puis parcourir chaque onglet (un test Playwright a servi lors de la refonte).
+
+## Publication
+
+- GitHub : https://github.com/chrisbuildslab/reflexo (branche `main`).
+- Artefact Claude (aperçu) : publié depuis les fichiers (index.html, css/, js/).
 
 ## Ressources visuelles (licences)
 
@@ -62,7 +92,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 ## Journal des décisions
 
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
-- 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo.
+- 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
 
 ## Prochaines étapes possibles
 

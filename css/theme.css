@@ -1,0 +1,37 @@
+/* =========================================================
+   Thème : couleurs, polices, tailles.
+   Pour changer l'apparence générale, c'est ici.
+   Chaque couleur a sa version claire et sombre : light-dark(clair, sombre).
+   ========================================================= */
+:root {
+  color-scheme: light dark;
+
+  /* Fonds et textes */
+  --bg:   light-dark(#f6f4ef, #13151b);   /* fond de page */
+  --card: light-dark(#ffffff, #1c1f27);   /* fond des cartes */
+  --ink:  light-dark(#1b1f2a, #ecebe7);   /* texte principal */
+  --mut:  light-dark(#646a77, #a2a6b0);   /* texte secondaire */
+  --line: light-dark(#e2ded5, #2f333e);   /* traits, bordures */
+
+  /* Couleurs de marque */
+  --deep: #1f2a44;   /* bandeau bleu nuit */
+  --acc:  #d9472b;   /* accent vermillon (boutons, alertes) */
+  --och:  #e9b44c;   /* ocre (contour de focus) */
+  --ok:   #4f8a5b;   /* bonne réponse */
+
+  /* Carte du pied */
+  --zone: light-dark(rgba(31,42,68,.07), rgba(236,235,231,.08));
+  --zs:   light-dark(rgba(31,42,68,.35), rgba(236,235,231,.35));
+
+  /* Polices */
+  --font-texte: Inter, system-ui, sans-serif;
+  --font-titre: Outfit, Inter, sans-serif;
+
+  /* Mesures */
+  --largeur-max: 1100px;
+  --rayon: 10px;
+  --rayon-carte: 14px;
+  --cible: 44px;     /* taille minimale des boutons au doigt */
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark]  { color-scheme: dark; }

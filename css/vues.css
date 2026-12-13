@@ -1,0 +1,62 @@
+/* =========================================================
+   Styles propres aux écrans et aux dessins.
+   ========================================================= */
+
+/* En-tête et onglets */
+header { background: var(--deep); color: #f4f1ea; padding: 20px 16px 0; }
+.hw { max-width: var(--largeur-max); margin: 0 auto; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.brand h1 { font-size: clamp(28px, 6vw, 40px); }
+.brand span { color: #c9cede; font-size: 14px; }
+nav { display: flex; gap: 4px; margin-top: 16px; overflow-x: auto; }
+nav a { color: #c9cede; text-decoration: none; padding: 12px 16px; border-radius: 10px 10px 0 0; font-weight: 600; white-space: nowrap; }
+nav a.on { background: var(--bg); color: var(--ink); }
+
+/* Dessins du pied */
+.feet { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 520px; margin: 0 auto; }
+.feet.sm { max-width: 300px; }
+.feet figure { margin: 0; text-align: center; }
+.feet figcaption { font-size: 14px; color: var(--mut); font-weight: 600; }
+.feet svg { width: 100%; height: auto; display: block; }
+.foot { fill: var(--card); stroke: var(--mut); stroke-width: 1.6; }
+.repere { fill: none; stroke: var(--mut); stroke-width: .8; }
+.repere.pointille { stroke-dasharray: 2 4; }
+.zl { font-size: 12px; fill: var(--mut); pointer-events: none; font-family: var(--font-texte); }
+[data-z] { stroke: var(--card); stroke-width: 1.5; transition: fill .15s; }
+.int [data-z] { cursor: pointer; }
+.int [data-z]:hover { stroke: var(--acc); stroke-width: 2; }
+path[data-z] { fill: none; stroke-width: 7; stroke-linecap: round; stroke: var(--zone); }
+.hl { fill: var(--ink) !important; stroke: var(--ink) !important; }
+[data-p] { cursor: pointer; }
+.point-nom { fill: var(--ink); }
+.point-nom.on { font-weight: 600; }
+
+/* Légendes */
+.legend { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; font-size: 14px; margin-top: 10px; }
+.legend.gauche { justify-content: flex-start; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--zs); }
+.pastille-couleur { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+
+/* Séance */
+#zinfo { min-height: 28px; text-align: center; font-weight: 600; margin-top: 8px; }
+
+/* Évolution */
+.bars .b { display: grid; grid-template-columns: 110px minmax(0, 1fr) 34px; gap: 10px; align-items: center; margin: 6px 0; font-size: 14px; }
+.bars .t { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--zone); }
+.diff li { margin: 4px 0; }
+
+/* Atlas */
+.horloge { width: 100%; max-width: 340px; display: block; margin: 0 auto; }
+.horloge [data-m] { cursor: pointer; }
+
+/* Révision */
+.reponses { display: grid; gap: 10px; }
+.reponses button { text-align: left; padding: 10px 14px; }
+.reponses .juste { background: var(--ok); color: #fff; border-color: var(--ok); }
+.reponses .faux { background: var(--acc); color: #fff; border-color: var(--acc); }
+.reponses .autre { opacity: .6; }
+
+/* Petits écrans */
+@media (max-width: 600px) {
+  nav a { padding: 10px 12px; font-size: 15px; }
+}

@@ -1,0 +1,49 @@
+/* =========================================================
+   Base : éléments et composants réutilisés partout
+   (boutons, champs, cartes, pastilles, alertes, listes).
+   ========================================================= */
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 var(--font-texte); overflow-x: clip; }
+h1, h2, h3 { font-family: var(--font-titre); line-height: 1.1; margin: 0; }
+h2 { font-size: 22px; margin-bottom: 12px; }
+
+/* Champs et boutons */
+button, input, select, textarea { font: inherit; font-size: 16px; color: inherit; }
+button { cursor: pointer; min-height: var(--cible); border-radius: var(--rayon); border: 1px solid var(--line); background: var(--card); padding: 0 16px; }
+button.pri { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--och); outline-offset: 2px; }
+input, select, textarea { width: 100%; min-height: var(--cible); border: 1px solid var(--line); border-radius: var(--rayon); background: var(--card); padding: 10px 12px; }
+textarea { min-height: 84px; resize: vertical; }
+label { display: block; font-size: 14px; color: var(--mut); margin-bottom: 4px; }
+.case { display: flex; gap: 10px; align-items: center; margin-top: 14px; color: var(--ink); font-size: 16px; }
+.case input { width: 22px; min-height: 22px; }
+
+/* Mise en page */
+main { max-width: var(--largeur-max); margin: 0 auto; padding: 20px 16px 60px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--rayon-carte); padding: 16px; margin-bottom: 16px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.between { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
+.pagehead { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
+.pagehead h1 { font-size: clamp(30px, 6vw, 44px); }
+.scroll { overflow-x: auto; }
+
+/* Textes */
+.mut { color: var(--mut); font-size: 14px; }
+.sample { font-size: 13px; color: var(--mut); margin: 0 0 16px; }
+.attention { color: var(--acc); }
+
+/* Pastilles */
+.chip { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 14px; margin: 0 6px 6px 0; }
+button.chip { min-height: 36px; }
+button.chip.grand { min-height: var(--cible); padding: 0 18px; }
+.chip.on { background: var(--acc); color: #fff; border-color: var(--acc); }
+
+/* Alertes, retours, listes */
+.alert { background: light-dark(#fdeee9, #3a1f19); border: 1px solid var(--acc); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; }
+.back { display: inline-block; margin-bottom: 12px; color: var(--mut); text-decoration: none; }
+.list a.item { display: block; text-decoration: none; color: inherit; }
+.item { padding: 14px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

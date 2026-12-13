@@ -1,0 +1,16 @@
+// Contours dessinés du pied (même repère 200 × 470 que les zones, pied droit, bord intérieur à gauche).
+
+// Plante du pied, orteils compris.
+export const CONTOUR_PLANTE = 'M105 460 C62 460 44 425 46 380 C48 340 60 300 52 262 C44 225 20 190 18 150 C16 125 18 110 24 100 C22 60 30 18 52 16 C74 14 80 45 78 80 C80 60 84 30 98 28 C112 26 114 55 112 82 C114 62 118 42 130 41 C142 40 143 66 140 88 C143 70 147 56 157 56 C167 56 168 78 165 98 C168 84 172 76 180 77 C190 78 191 98 186 116 C190 160 182 220 172 270 C166 300 166 340 162 380 C160 425 145 460 105 460 Z';
+
+// Dessus du pied, avec la cheville et les malléoles dans le contour (option C).
+export const CONTOUR_DESSUS = 'M64 468 L62 410 C54 400 44 386 46 364 C48 344 56 326 50 292 C38 232 20 165 24 100 C22 60 30 18 52 16 C74 14 80 45 78 80 C80 60 84 30 98 28 C112 26 114 55 112 82 C114 62 118 42 130 41 C142 40 143 66 140 88 C143 70 147 56 157 56 C167 56 168 78 165 98 C168 84 172 76 180 77 C190 78 191 98 186 116 C188 175 178 236 164 292 C158 322 162 348 168 370 C172 392 160 408 146 414 L144 468';
+
+// Repères en pointillé sur le dessus (tendons extenseurs).
+export const REPERES_DESSUS = [
+  'M100 400 C98 330 92 250 84 110',
+  'M112 380 C120 300 130 220 150 120',
+];
+
+// Ongles visibles sur le dessus : [cx, cy, rx, ry].
+export const ONGLES = [[52, 30, 11, 8], [98, 38, 6, 5], [130, 50, 5, 4], [157, 64, 4, 4], [180, 85, 4, 3]];
