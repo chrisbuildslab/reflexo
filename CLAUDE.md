@@ -35,9 +35,11 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 ## Choix de design
 
-- Style du pied : **B « trait fin »** (contour fin, zones en pointillé, noms des grandes zones). Le style C (couleurs par système) reste disponible : `CONFIG.styleCarte` dans `js/config.js`.
-- Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`) pour ne pas se confondre avec les couleurs par système.
-- Bandeau bleu nuit `#1f2a44`, accent vermillon `#d9472b`, polices Outfit + Inter.
+- Interface **style C « clair et graphique »** (choisi le 2026-12-16) : fond blanc (noir en mode sombre), grands titres gras, blocs gris arrondis, **tuiles de couleur** (corail `#ff6b4a`, nuit `#1f2a44`, jaune `#ffd84d`, menthe `#7ad3b0`), police système (San Francisco sur iPhone), sélecteurs à segments façon iOS, **onglets en bas** sur téléphone (en haut à partir de 900 px), icônes SVG maison (`js/composants/icones.js`).
+- **Accueil** : « Bonjour » + date (**pas de prénom**, choix de l'utilisateur), tuiles Nouvelle séance / Carte / Atlas / Révision, méridien de l'heure, clients récents. Pas d'agenda : on affiche la dernière séance.
+- Zones du pied : style **« plein »** (zones grises pleines, nom au toucher). Autres styles disponibles via `CONFIG.styleCarte` : `'B'` trait fin avec noms, `'C'` couleurs par système.
+- Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`).
+- Notes de séance : les mots proposés se cochent/décochent (pastille jaune quand le mot est dans le texte).
 - Convention des vues plantaires : pied gauche à gauche, gros orteils vers l'intérieur.
 - Les tracés réflexes sont **schématiques** (d'après les planches courantes) et varient selon les écoles : à valider par l'utilisateur.
 
@@ -47,7 +49,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Pas de `light-dark()` (non reconnu avant iOS 17.5) : couleurs claires dans `:root`, sombres dans `@media (prefers-color-scheme: dark)` (`css/theme.css`).
 - Marges de sécurité (encoche, barre d'accueil) : variables `--sur-haut/bas/gauche/droite`, `viewport-fit=cover`.
 - Écran d'accueil : `manifest.json`, `assets/icone-180/192/512.png`, balises Apple dans `index.html` (fonctionne depuis GitHub Pages, pas depuis l'artefact).
-- Onglets du haut défilants sur petit écran (onglets en bas proposés, non retenus pour l'instant).
+- Onglets en bas (fixes, flou d'arrière-plan si disponible), marge pour la barre d'accueil.
 - Loupe : `js/composants/loupe.js` (`activerLoupe`, `petitEcran`, `aideLoupe`).
 
 ## Organisation du code
@@ -57,7 +59,7 @@ index.html            squelette (en-tête, <main id="app">), charge js/app.js
 css/theme.css         variables : couleurs (clair/sombre), polices, mesures
 css/base.css          éléments et composants communs (boutons, champs, cartes, pastilles…)
 css/vues.css          en-tête, dessins du pied, légendes, évolution, atlas, révision
-js/app.js             ONGLETS (onglets visibles) et ECRANS (#client-ID, #seance-ID), navigation par hash
+js/app.js             ONGLETS (id, nom, icône, vue) et ECRANS (#client-ID, #seance-ID, #nouvelle), navigation par hash
 js/config.js          CONFIG (style de carte, clé de stockage, langue), SENSIBILITE, POINT
 js/textes/fr.js       objet T : tous les textes ; js/textes/index.js choisit la langue
 js/donnees/
@@ -69,8 +71,8 @@ js/donnees/
   demo.js             donneesDemo()
 js/outils/            formes.js (rect/ellipse/cercle/trace → SVG, surface, contient), dates.js, texte.js (esc, pluriel, identifiant),
                       stockage.js (store.db, store.brouillon, enregistrer, reinitialiser, client, seance, seancesDe), dom.js, hasard.js
-js/composants/        pied.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…), horloge.js, loupe.js
-js/vues/              clients, client, seance, carte, atlas, revision — chacune exporte afficherX()
+js/composants/        pied.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…), horloge.js, loupe.js, icones.js (icone(nom))
+js/vues/              accueil, clients (ligneClient, nouveauClient, initiales), client (commencerSeance), seance, nouvelle-seance, carte, atlas, revision (scoreRevision) — chacune exporte afficherX()
 assets/CREDITS.md     licences des images
 ```
 
@@ -79,7 +81,7 @@ Conventions :
 - Clé de zone dans les séances : `'G:foie'`, `'D:plexus'` → **ne jamais renommer un `id` de zone** (données existantes).
 - Les textes de contre-indications servent de valeur enregistrée : les changer décoche chez les clients existants.
 - Toute donnée saisie passe par `esc()` avant d'être insérée en HTML.
-- Routes : `#clients`, `#client-ID`, `#seance-ID`, `#carte`, `#atlas`, `#quiz`.
+- Routes : `#accueil` (défaut), `#clients`, `#client-ID`, `#seance-ID`, `#nouvelle`, `#carte`, `#atlas`, `#quiz`.
 - Tester : `python3 -m http.server` puis parcourir chaque onglet (un test Playwright a servi lors de la refonte).
 
 ## Publication
@@ -103,7 +105,7 @@ Conventions :
 
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
 - 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
-- 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Demande d'une interface plus moderne et engageante : pistes en maquette.
+- 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
 
 ## Prochaines étapes possibles
 

@@ -3,27 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f2a44">
+<title>Carnet de soins</title>
+<meta name="claude:search" content="Prototype de site pour praticiens en réflexologie et médecine chinoise, au style clair et graphique façon iPhone : grandes tuiles colorées, titres forts, onglets en bas. On y tient des fiches clients, on note les séances sur une carte plantaire cliquable, on suit l'évolution des zones sensibles, on consulte une carte du pied avec zones réflexes et points, un atlas des méridiens et un quiz de révision.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Carnet">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="assets/icone-180.png">
 <link rel="icon" type="image/png" href="assets/icone-192.png">
-<title>Carnet de soins</title>
-<meta name="claude:search" content="Prototype de site pour praticiens en réflexologie et médecine chinoise. On y tient des fiches clients, on consulte une carte du pied avec ses zones réflexes et ses points, on note les séances sur une carte plantaire cliquable, on suit l'évolution des zones sensibles, on consulte un atlas des méridiens et on révise avec un quiz. Interface claire, bandeau encre bleu nuit et accents rouge vermillon, pensée pour le téléphone.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/vues.css">
 </head>
 <body>
-<header><div class="hw">
-  <div class="brand"><h1 id="titre">Carnet de soins</h1><span id="sous-titre"></span></div>
-  <nav id="nav"></nav>
-</div></header>
+<nav id="nav" class="onglets" aria-label="Navigation principale"></nav>
 <main id="app"><p class="mut">Chargement…</p></main>
 <script type="module" src="js/app.js"></script>
 </body>

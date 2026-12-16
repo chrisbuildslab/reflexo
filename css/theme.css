@@ -1,5 +1,5 @@
 /* =========================================================
-   Thème : couleurs, polices, tailles.
+   Thème « clair et graphique » (style C) : couleurs, polices, tailles.
    Pour changer l'apparence générale, c'est ici.
    Les couleurs claires sont dans :root, les sombres dans le bloc « Mode sombre » plus bas.
    (On n'utilise pas light-dark() : non reconnu par les iPhone sous iOS 17.4 et avant.)
@@ -8,32 +8,44 @@
   color-scheme: light dark;
 
   /* Fonds et textes — mode clair */
-  --bg:   #f6f4ef;   /* fond de page */
-  --card: #ffffff;   /* fond des cartes */
-  --ink:  #1b1f2a;   /* texte principal */
-  --mut:  #646a77;   /* texte secondaire */
-  --line: #e2ded5;   /* traits, bordures */
-  --alerte: #fdeee9; /* fond des alertes */
+  --bg:     #ffffff;   /* fond de page */
+  --card:   #f3f3f5;   /* fond des blocs gris (lignes, groupes) */
+  --surf:   #ffffff;   /* fond des éléments posés sur un bloc gris (champs, boutons) */
+  --ink:    #111111;   /* texte principal */
+  --mut:    #6e6e73;   /* texte secondaire */
+  --line:   #e5e5ea;   /* traits, bordures */
+  --alerte: #fff1ee;   /* fond des alertes */
+  --alerte-texte: #a3321c;
 
-  /* Couleurs de marque */
-  --deep: #1f2a44;   /* bandeau bleu nuit */
-  --acc:  #d9472b;   /* accent vermillon (boutons, alertes) */
-  --och:  #e9b44c;   /* ocre (contour de focus) */
-  --ok:   #4f8a5b;   /* bonne réponse */
+  /* Couleurs des tuiles (fond / texte) */
+  --corail: #ff6b4a;  --corail-texte: #ffffff;
+  --nuit:   #1f2a44;  --nuit-texte:   #ffffff;
+  --jaune:  #ffd84d;  --jaune-texte:  #3d3000;
+  --menthe: #7ad3b0;  --menthe-texte: #0b3d2b;
 
-  /* Carte du pied — mode clair */
-  --zone: rgba(31, 42, 68, .07);
-  --zs:   rgba(31, 42, 68, .35);
+  /* Accent (boutons principaux, onglet actif, liens) */
+  --acc: var(--corail);
+  --ok:  #2f9e6e;     /* bonne réponse */
+  --och: #ffb020;     /* contour de focus */
+  --deep: var(--nuit);
 
-  /* Polices */
-  --font-texte: Inter, system-ui, -apple-system, sans-serif;
-  --font-titre: Outfit, Inter, system-ui, sans-serif;
+  /* Carte du pied */
+  --pied-trait: #1f2a44;              /* contour du pied */
+  --zone-plein: #e6e6eb;              /* zone au repos (style « plein ») */
+  --zone: rgba(17, 17, 17, .06);      /* zone au repos (style B) */
+  --zs:   rgba(17, 17, 17, .3);
+
+  /* Polices : celles du système (San Francisco sur iPhone) */
+  --font-texte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-titre: var(--font-texte);
 
   /* Mesures */
   --largeur-max: 1100px;
-  --rayon: 10px;
-  --rayon-carte: 14px;
+  --rayon: 12px;
+  --rayon-carte: 18px;
+  --rayon-tuile: 20px;
   --cible: 44px;     /* taille minimale des boutons au doigt (recommandation Apple) */
+  --hauteur-onglets: 60px;
 
   /* Marges de sécurité de l'iPhone (encoche, barre d'accueil) */
   --sur-haut: env(safe-area-inset-top, 0px);
@@ -45,13 +57,17 @@
 /* Mode sombre : réglage du téléphone, ou forcé par data-theme="dark" */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
-    --bg: #13151b; --card: #1c1f27; --ink: #ecebe7; --mut: #a2a6b0; --line: #2f333e; --alerte: #3a1f19;
-    --zone: rgba(236, 235, 231, .08); --zs: rgba(236, 235, 231, .35);
+    --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --mut: #98989f; --line: #2c2c2e;
+    --alerte: #3a1a14; --alerte-texte: #ffb4a3;
+    --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #3a3a3c;
+    --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
   }
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --bg: #13151b; --card: #1c1f27; --ink: #ecebe7; --mut: #a2a6b0; --line: #2f333e; --alerte: #3a1f19;
-  --zone: rgba(236, 235, 231, .08); --zs: rgba(236, 235, 231, .35);
+  --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --mut: #98989f; --line: #2c2c2e;
+  --alerte: #3a1a14; --alerte-texte: #ffb4a3;
+  --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #3a3a3c;
+  --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
 }
 :root[data-theme=light] { color-scheme: light; }

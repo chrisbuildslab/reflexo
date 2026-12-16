@@ -7,7 +7,29 @@ export const T = {
     sousTitre: 'Réflexologie · médecine chinoise',
     chargement: 'Chargement…',
   },
-  nav: { clients: 'Clients', carte: 'Carte du pied', atlas: 'Atlas des méridiens', revision: 'Révision' },
+  nav: { accueil: 'Accueil', clients: 'Clients', carte: 'Carte', atlas: 'Atlas', revision: 'Révision' },
+
+  accueil: {
+    bonjour: 'Bonjour',
+    nouvelleSeance: 'Nouvelle séance',
+    carte: 'Carte du pied',
+    carteSous: 'Zones et points',
+    atlas: 'Atlas',
+    atlasSous: n => `${n} méridiens`,
+    revision: 'Révision',
+    revisionSous: (j, t) => t ? `Score ${j} / ${t}` : 'Testez-vous',
+    meridienHeure: 'Méridien de l’heure',
+    recents: 'Clients récents',
+    toutVoir: 'Tout voir',
+    aucunClient: 'Aucun client pour l’instant.',
+    derniere: 'Dernière séance : ',
+  },
+
+  nouvelle: {
+    titre: 'Nouvelle séance',
+    question: 'Pour quel client ?',
+    nouveauClient: 'Nouveau client',
+  },
 
   commun: {
     prototype: 'Prototype : clients fictifs. Les données restent dans ce navigateur.',
@@ -54,7 +76,7 @@ export const T = {
   },
 
   client: {
-    retour: '← Clients',
+    retour: 'Clients',
     nouvelleSeance: 'Nouvelle séance',
     ciSignalees: 'Contre-indications signalées :',
     sansConsentement: 'Consentement au traitement des données non enregistré.',
@@ -64,6 +86,11 @@ export const T = {
     zonesSensibles: 'zones sensibles',
     evolution: 'Évolution',
     evolutionAide: 'Nombre de zones sensibles par séance, selon l’intensité.',
+    statSeances: n => n > 1 ? 'séances' : 'séance',
+    statProgres: 'zones vs 1ʳᵉ séance',
+    statDerniere: 'dernière visite',
+    ilYa: j => j === 0 ? 'aujourd’hui' : j < 14 ? `${j} j` : j < 60 ? `${Math.round(j / 7)} sem.` : `${Math.round(j / 30)} mois`,
+    zonesNotees: 'Zones notées',
     comparer: 'Comparer deux séances',
     seanceA: 'Séance A', seanceB: 'Séance B',
     ameliorees: 'Améliorées', aggravees: 'Aggravées', nouvelles: 'Nouvelles',

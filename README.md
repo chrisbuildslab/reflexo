@@ -26,7 +26,8 @@ Ou en ligne via GitHub Pages (Réglages du dépôt → Pages → branche `main`,
 | Contre-indications, mots des notes | `js/donnees/cabinet.js` |
 | Clients de démonstration | `js/donnees/demo.js` |
 | Style de carte (trait fin / coloré), couleurs de sensibilité | `js/config.js` |
-| Ajouter un onglet | `js/app.js` + une vue dans `js/vues/` |
+| Ajouter un onglet | `js/app.js` + une vue dans `js/vues/` + une icône dans `js/composants/icones.js` |
+| Couleurs des tuiles | `css/theme.css` (`--corail`, `--nuit`, `--jaune`, `--menthe`) |
 
 ## Organisation
 

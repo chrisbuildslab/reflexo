@@ -40,17 +40,20 @@ function nouvelleQuestion(mode) {
 
 let etat = { mode: 'mix', justes: 0, total: 0, q: null, repondu: false, choisi: null };
 
+// Score de la session en cours (affiché sur l'accueil).
+export const scoreRevision = () => ({ justes: etat.justes, total: etat.total });
+
 export function afficherRevision() {
   if (!etat.q) { etat.q = nouvelleQuestion(etat.mode); etat.repondu = false; }
   const q = etat.q;
   const classe = (r, i) => !etat.repondu ? '' : r === q.bonne ? 'juste' : etat.choisi === i ? 'faux' : 'autre';
 
   app().innerHTML = `
-    <div class="pagehead"><h1>${R.titre}</h1><span class="mut">${R.score}<strong>${etat.justes} / ${etat.total}</strong></span></div>
-    <div class="row" style="margin-bottom:16px">${Object.entries(R.modes).map(([k, nom]) => `<button class="chip ${etat.mode === k ? 'on' : ''}" data-qm="${k}">${nom}</button>`).join('')}</div>
-    <div class="card"><h2>${esc(q.question)}</h2>${q.figure ? `<div style="margin:8px 0 14px">${q.figure}</div>` : ''}
+    <div class="pagehead"><h1>${R.titre}</h1><span class="chip jaune" style="margin:0;font-weight:700">${R.score}${etat.justes} / ${etat.total}</span></div>
+    <div class="segments" role="group">${Object.entries(R.modes).map(([k, nom]) => `<button class="${etat.mode === k ? 'on' : ''}" data-qm="${k}" aria-pressed="${etat.mode === k}">${nom}</button>`).join('')}</div>
+    <div class="card"><h2>${esc(q.question)}</h2>${q.figure ? `<div style="margin:8px 0 14px;background:var(--surf);border-radius:14px;padding:10px">${q.figure}</div>` : ''}
       <div class="reponses">${q.reponses.map((r, i) => `<button data-o="${i}" class="${classe(r, i)}" ${etat.repondu ? 'disabled' : ''}>${esc(r)}</button>`).join('')}</div>
-      ${etat.repondu ? `<p style="margin:16px 0 10px"><strong>${q.reponses[etat.choisi] === q.bonne ? R.exact : R.faux}</strong> ${esc(q.explication)}</p><button class="pri" id="nx">${R.suivante}</button>` : ''}
+      ${etat.repondu ? `<p style="margin:16px 0 10px"><strong>${q.reponses[etat.choisi] === q.bonne ? R.exact : R.faux}</strong> ${esc(q.explication)}</p><button class="pri large" id="nx">${R.suivante}</button>` : ''}
     </div>
     <p class="sample">${T.commun.schematique}</p>`;
 

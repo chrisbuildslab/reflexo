@@ -5,14 +5,16 @@ import { MERIDIENS, ELEMENTS } from '../donnees/meridiens.js';
 import { $, $$, app, rechercheVive } from '../outils/dom.js';
 import { esc } from '../outils/texte.js';
 import { horloge } from '../composants/horloge.js';
+import { icone } from '../composants/icones.js';
 
 const etat = { recherche: '', meridien: '' };
 
 function carteMeridien({ m, points }) {
   const infos = [m.element, m.yinYang, T.atlas.heures(m.heures), m.nbPoints + T.atlas.points].filter(Boolean).join(' · ');
-  return `<div class="card" style="border-left:6px solid ${ELEMENTS[m.element] || 'var(--deep)'}">
-    <div class="between"><h2 style="margin:0">${m.code} · ${esc(m.nom)} <span class="mut">(${m.abreviation})</span></h2><span class="mut">${infos}</span></div>
-    <div class="list" style="margin-top:8px">${points.map(p => `<div class="item"><strong>${p.code} ${p.nom}</strong><div>${p.loc}</div>${p.precaution ? `<div class="mut attention">${p.precaution}</div>` : ''}</div>`).join('')}</div>
+  return `<div class="meridien">
+    <div class="meridien-tete"><span class="meridien-code" style="background:${ELEMENTS[m.element] || 'var(--nuit)'}">${m.code}</span>
+      <div><h3>${esc(m.nom)} <span class="mut" style="font-weight:500">(${m.abreviation})</span></h3><div class="mut">${infos}</div></div></div>
+    ${points.map(p => `<div class="point"><strong>${p.code} ${p.nom}</strong><div>${p.loc}</div>${p.precaution ? `<div class="attention" style="font-size:14px">${p.precaution}</div>` : ''}</div>`).join('')}
   </div>`;
 }
 
@@ -26,11 +28,11 @@ export function afficherAtlas() {
   app().innerHTML = `
     <div class="pagehead"><h1>${T.atlas.titre}</h1></div>
     <div class="grid" style="align-items:center;margin-bottom:16px">
-      <div>${horloge(etat.meridien)}</div>
+      <div class="pieds-fond">${horloge(etat.meridien)}</div>
       <div>
-        <p>${T.atlas.intro}</p>
+        <p style="margin-top:0">${T.atlas.intro}</p>
         <div class="legend gauche">${Object.entries(ELEMENTS).map(([e, c]) => `<span><i style="background:${c}"></i>${e}</span>`).join('')}</div>
-        <input id="aq" style="margin-top:14px" placeholder="${T.atlas.rechercher}" value="${esc(etat.recherche)}" aria-label="${T.atlas.rechercher}">
+        <div class="recherche" style="margin-top:14px">${icone('chercher')}<input id="aq" type="search" placeholder="${T.atlas.rechercher}" value="${esc(etat.recherche)}" aria-label="${T.atlas.rechercher}"></div>
         ${etat.meridien ? `<button id="clr" style="margin-top:10px">${T.atlas.tous}</button>` : ''}
         <p class="sample" style="margin-top:10px">${T.atlas.avertissement}</p>
       </div>

@@ -46,10 +46,10 @@ const nomPied = cote => T.pied.titre[cote];
 
 function styleZone(zone, niveau) {
   const couleur = SENSIBILITE.couleurs[niveau];
-  const couleurSysteme = CONFIG.styleCarte === 'C' ? SYSTEMES[zone.systeme].couleur : 'var(--zone)';
+  const couleurSysteme = CONFIG.styleCarte === 'C' ? SYSTEMES[zone.systeme].couleur : CONFIG.styleCarte === 'plein' ? 'var(--zone-plein)' : 'var(--zone)';
   if (zone.formes[0].type === 'trace') return `style="stroke:${niveau ? couleur : couleurSysteme}"`;
-  if (niveau) return `style="fill:${couleur};stroke:${SENSIBILITE.contour};stroke-width:2"`;
-  if (CONFIG.styleCarte === 'C') return `style="fill:${couleurSysteme}"`;
+  if (niveau) return CONFIG.styleCarte === 'plein' ? `style="fill:${couleur}"` : `style="fill:${couleur};stroke:${SENSIBILITE.contour};stroke-width:2"`;
+  if (CONFIG.styleCarte !== 'B') return `style="fill:${couleurSysteme}"`;
   return 'style="fill:transparent;stroke:var(--mut);stroke-width:.9;stroke-dasharray:3 3"';
 }
 
