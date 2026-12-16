@@ -28,6 +28,12 @@ export const T = {
     dessus: 'Dessus du pied',
   },
 
+  loupe: {
+    agrandi: cote => (cote === 'G' ? 'Pied gauche' : 'Pied droit') + ' · agrandi',
+    fermer: 'Fermer',
+    aide: 'Touchez un pied pour l’agrandir.',
+  },
+
   clients: {
     titre: 'Clients',
     nouveau: 'Nouveau client',

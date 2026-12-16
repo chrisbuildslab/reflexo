@@ -3,13 +3,14 @@
    ========================================================= */
 
 /* En-tête et onglets */
-header { background: var(--deep); color: #f4f1ea; padding: 20px 16px 0; }
+header { background: var(--deep); color: #f4f1ea; padding: calc(20px + var(--sur-haut)) calc(16px + var(--sur-droite)) 0 calc(16px + var(--sur-gauche)); }
 .hw { max-width: var(--largeur-max); margin: 0 auto; }
 .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .brand h1 { font-size: clamp(28px, 6vw, 40px); }
 .brand span { color: #c9cede; font-size: 14px; }
-nav { display: flex; gap: 4px; margin-top: 16px; overflow-x: auto; }
-nav a { color: #c9cede; text-decoration: none; padding: 12px 16px; border-radius: 10px 10px 0 0; font-weight: 600; white-space: nowrap; }
+nav { display: flex; gap: 4px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+nav::-webkit-scrollbar { display: none; }
+nav a { flex: none; color: #c9cede; text-decoration: none; padding: 12px 16px; border-radius: 10px 10px 0 0; font-weight: 600; white-space: nowrap; }
 nav a.on { background: var(--bg); color: var(--ink); }
 
 /* Dessins du pied */
@@ -17,7 +18,7 @@ nav a.on { background: var(--bg); color: var(--ink); }
 .feet.sm { max-width: 300px; }
 .feet figure { margin: 0; text-align: center; }
 .feet figcaption { font-size: 14px; color: var(--mut); font-weight: 600; }
-.feet svg { width: 100%; height: auto; display: block; }
+.feet svg { width: 100%; height: auto; display: block; touch-action: manipulation; }
 .foot { fill: var(--card); stroke: var(--mut); stroke-width: 1.6; }
 .repere { fill: none; stroke: var(--mut); stroke-width: .8; }
 .repere.pointille { stroke-dasharray: 2 4; }
@@ -59,4 +60,19 @@ path[data-z] { fill: none; stroke-width: 7; stroke-linecap: round; stroke: var(-
 /* Petits écrans */
 @media (max-width: 600px) {
   nav a { padding: 10px 12px; font-size: 15px; }
+  .que-mobile { display: block; }
 }
+
+/* Loupe (téléphone) */
+.que-mobile { display: none; }
+.loupe { position: fixed; inset: 0; z-index: 50; background: rgba(19, 21, 27, .55); display: flex; align-items: center; justify-content: center;
+  padding: calc(12px + var(--sur-haut)) calc(12px + var(--sur-droite)) calc(12px + var(--sur-bas)) calc(12px + var(--sur-gauche)); }
+.loupe-boite { background: var(--card); border-radius: 16px; width: min(460px, 100%); max-height: 100%; display: flex; flex-direction: column; padding: 12px; }
+.loupe-tete { margin-bottom: 8px; }
+.loupe-pied { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.loupe-pied figure { margin: 0; }
+.loupe-pied figcaption { display: none; }
+.loupe-pied svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.loupe-info { min-height: 28px; text-align: center; font-weight: 600; padding-top: 8px; }
+
+@media (max-width: 600px) { .que-mobile { display: block; } }

@@ -28,6 +28,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 3. **Évolution** : barres des zones sensibles par séance, comparaison A/B (cartes + listes améliorées / aggravées / nouvelles).
 4. **Carte du pied** (onglet) : deux modes séparés (choix de l'utilisateur) :
    - *Zones réflexes* : deux plantes (gauche/droite), recherche, fiche de zone (système, nb de séances).
+   - Sur téléphone (≤ 600 px), toucher un pied ouvre la **loupe** (option C choisie) : pied agrandi, défilable, zones notées dedans ; idem en séance.
    - *Points MTC* : vue du dessus (cheville option C : malléoles dans le contour + repères tendineux en pointillé) et plante, même taille. Points : LR2, LR3, ST44, GB41, SP3, BL67 (dessus), KI1 (plante, indique la zone réflexe recouverte).
 5. **Atlas des méridiens** : horloge circadienne (12 méridiens colorés par élément), ~40 points usuels avec localisation, recherche, précautions grossesse.
 6. **Révision** : quiz réflexologie / MTC / mélangé (noms des zones masqués dans le quiz).
@@ -39,6 +40,15 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Bandeau bleu nuit `#1f2a44`, accent vermillon `#d9472b`, polices Outfit + Inter.
 - Convention des vues plantaires : pied gauche à gauche, gros orteils vers l'intérieur.
 - Les tracés réflexes sont **schématiques** (d'après les planches courantes) et varient selon les écoles : à valider par l'utilisateur.
+
+## iPhone / responsive
+
+- Testé à 375 et 390 px (Chrome en mode iPhone ; pas de moteur Safari disponible dans l'environnement de test).
+- Pas de `light-dark()` (non reconnu avant iOS 17.5) : couleurs claires dans `:root`, sombres dans `@media (prefers-color-scheme: dark)` (`css/theme.css`).
+- Marges de sécurité (encoche, barre d'accueil) : variables `--sur-haut/bas/gauche/droite`, `viewport-fit=cover`.
+- Écran d'accueil : `manifest.json`, `assets/icone-180/192/512.png`, balises Apple dans `index.html` (fonctionne depuis GitHub Pages, pas depuis l'artefact).
+- Onglets du haut défilants sur petit écran (onglets en bas proposés, non retenus pour l'instant).
+- Loupe : `js/composants/loupe.js` (`activerLoupe`, `petitEcran`, `aideLoupe`).
 
 ## Organisation du code
 
@@ -59,7 +69,7 @@ js/donnees/
   demo.js             donneesDemo()
 js/outils/            formes.js (rect/ellipse/cercle/trace → SVG, surface, contient), dates.js, texte.js (esc, pluriel, identifiant),
                       stockage.js (store.db, store.brouillon, enregistrer, reinitialiser, client, seance, seancesDe), dom.js, hasard.js
-js/composants/        pied.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…), horloge.js
+js/composants/        pied.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…), horloge.js, loupe.js
 js/vues/              clients, client, seance, carte, atlas, revision — chacune exporte afficherX()
 assets/CREDITS.md     licences des images
 ```
@@ -93,6 +103,7 @@ Conventions :
 
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
 - 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
+- 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Demande d'une interface plus moderne et engageante : pistes en maquette.
 
 ## Prochaines étapes possibles
 

@@ -7,6 +7,7 @@ import { store } from '../outils/stockage.js';
 import { $, $$, app, rechercheVive } from '../outils/dom.js';
 import { esc } from '../outils/texte.js';
 import { deuxPieds, plante, dessus, pointsSvg, toutesLesZones, nomZone, nomSysteme, zoneSous } from '../composants/pied.js';
+import { activerLoupe, aideLoupe } from '../composants/loupe.js';
 
 // État de l'écran (gardé quand on change d'onglet).
 const etat = { mode: 'z', zone: 'D:foie', point: 'LR3', recherche: '' };
@@ -24,7 +25,7 @@ function modeZones() {
   return `
     <input id="cq" placeholder="${T.carte.chercher}" value="${esc(etat.recherche)}" aria-label="${T.carte.chercher}" style="margin-bottom:10px">
     ${resultats}
-    <div id="cm">${deuxPieds({ [cur.cle]: 2 }, { interactif: true })}</div>
+    <div id="cm">${deuxPieds({ [cur.cle]: 2 }, { interactif: true })}</div>${aideLoupe()}
     <div class="card" style="margin:14px 0 0">
       <h2 style="margin-bottom:4px">${esc(cur.zone.nom)} · ${T.pied[cur.cote]}</h2>
       <p class="mut" style="margin:0">${T.carte.systeme}${nomSysteme(cur.zone).toLowerCase()}</p>
@@ -66,7 +67,13 @@ export function afficherCarte() {
     <p class="sample">${T.commun.schematique}</p>`;
 
   $$('[data-cm]').forEach(b => b.onclick = () => { etat.mode = b.dataset.cm; afficherCarte(); });
-  $('cm')?.addEventListener('click', e => { const k = e.target.dataset?.z; if (k) { etat.zone = k; afficherCarte(); } });
+  let ouverte = false;
+  activerLoupe($('cm'), {
+    dessiner: cote => plante(cote, { [etat.zone]: 2 }),
+    surZone: k => { etat.zone = k; ouverte = true; if (!document.querySelector('.loupe')) afficherCarte(); },
+    info: k => nomZone(k),
+    surFermeture: () => { if (ouverte) afficherCarte(); },
+  });
   $$('[data-k]').forEach(b => b.onclick = () => { etat.zone = b.dataset.k; etat.recherche = ''; afficherCarte(); });
   rechercheVive('cq', v => { etat.recherche = v; afficherCarte(); });
   $$('[data-p],[data-pp]').forEach(g => g.onclick = () => { etat.point = g.dataset.p || g.dataset.pp; afficherCarte(); });

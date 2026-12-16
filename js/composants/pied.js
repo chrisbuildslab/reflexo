@@ -75,7 +75,7 @@ export function plante(cote, niveaux = {}, options = {}) {
     return z.formes.map(f => svgForme(f, attrs)).join('');
   }).join('');
   const noms = CONFIG.styleCarte === 'B' && !options.sansNoms && !options.sansZones ? nomsDesZones(cote) : '';
-  return `<figure><svg viewBox="0 0 200 470" role="img" aria-label="${nomPied(cote)}, ${T.pied.vuePlantaire}">${miroir(cote)}<path class="foot" d="${CONTOUR_PLANTE}"/>${zones}${noms}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || nomPied(cote)}</figcaption></figure>`;
+  return `<figure data-cote="${cote}"><svg viewBox="0 0 200 470" role="img" aria-label="${nomPied(cote)}, ${T.pied.vuePlantaire}">${miroir(cote)}<path class="foot" d="${CONTOUR_PLANTE}"/>${zones}${noms}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || nomPied(cote)}</figcaption></figure>`;
 }
 
 // Les deux plantes côte à côte. options : interactif, petit, + options de plante().

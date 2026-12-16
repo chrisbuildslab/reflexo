@@ -1,17 +1,19 @@
 /* =========================================================
    Thème : couleurs, polices, tailles.
    Pour changer l'apparence générale, c'est ici.
-   Chaque couleur a sa version claire et sombre : light-dark(clair, sombre).
+   Les couleurs claires sont dans :root, les sombres dans le bloc « Mode sombre » plus bas.
+   (On n'utilise pas light-dark() : non reconnu par les iPhone sous iOS 17.4 et avant.)
    ========================================================= */
 :root {
   color-scheme: light dark;
 
-  /* Fonds et textes */
-  --bg:   light-dark(#f6f4ef, #13151b);   /* fond de page */
-  --card: light-dark(#ffffff, #1c1f27);   /* fond des cartes */
-  --ink:  light-dark(#1b1f2a, #ecebe7);   /* texte principal */
-  --mut:  light-dark(#646a77, #a2a6b0);   /* texte secondaire */
-  --line: light-dark(#e2ded5, #2f333e);   /* traits, bordures */
+  /* Fonds et textes — mode clair */
+  --bg:   #f6f4ef;   /* fond de page */
+  --card: #ffffff;   /* fond des cartes */
+  --ink:  #1b1f2a;   /* texte principal */
+  --mut:  #646a77;   /* texte secondaire */
+  --line: #e2ded5;   /* traits, bordures */
+  --alerte: #fdeee9; /* fond des alertes */
 
   /* Couleurs de marque */
   --deep: #1f2a44;   /* bandeau bleu nuit */
@@ -19,19 +21,37 @@
   --och:  #e9b44c;   /* ocre (contour de focus) */
   --ok:   #4f8a5b;   /* bonne réponse */
 
-  /* Carte du pied */
-  --zone: light-dark(rgba(31,42,68,.07), rgba(236,235,231,.08));
-  --zs:   light-dark(rgba(31,42,68,.35), rgba(236,235,231,.35));
+  /* Carte du pied — mode clair */
+  --zone: rgba(31, 42, 68, .07);
+  --zs:   rgba(31, 42, 68, .35);
 
   /* Polices */
-  --font-texte: Inter, system-ui, sans-serif;
-  --font-titre: Outfit, Inter, sans-serif;
+  --font-texte: Inter, system-ui, -apple-system, sans-serif;
+  --font-titre: Outfit, Inter, system-ui, sans-serif;
 
   /* Mesures */
   --largeur-max: 1100px;
   --rayon: 10px;
   --rayon-carte: 14px;
-  --cible: 44px;     /* taille minimale des boutons au doigt */
+  --cible: 44px;     /* taille minimale des boutons au doigt (recommandation Apple) */
+
+  /* Marges de sécurité de l'iPhone (encoche, barre d'accueil) */
+  --sur-haut: env(safe-area-inset-top, 0px);
+  --sur-bas: env(safe-area-inset-bottom, 0px);
+  --sur-gauche: env(safe-area-inset-left, 0px);
+  --sur-droite: env(safe-area-inset-right, 0px);
+}
+
+/* Mode sombre : réglage du téléphone, ou forcé par data-theme="dark" */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --bg: #13151b; --card: #1c1f27; --ink: #ecebe7; --mut: #a2a6b0; --line: #2f333e; --alerte: #3a1f19;
+    --zone: rgba(236, 235, 231, .08); --zs: rgba(236, 235, 231, .35);
+  }
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --bg: #13151b; --card: #1c1f27; --ink: #ecebe7; --mut: #a2a6b0; --line: #2f333e; --alerte: #3a1f19;
+  --zone: rgba(236, 235, 231, .08); --zs: rgba(236, 235, 231, .35);
 }
 :root[data-theme=light] { color-scheme: light; }
-:root[data-theme=dark]  { color-scheme: dark; }

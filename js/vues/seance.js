@@ -8,7 +8,8 @@ import { store, enregistrer, client, seance } from '../outils/stockage.js';
 import { $, $$, app, allerA, boutonConfirme } from '../outils/dom.js';
 import { esc } from '../outils/texte.js';
 import { aujourdhui, dateLongue } from '../outils/dates.js';
-import { deuxPieds, nomZone, legendeSensibilite } from '../composants/pied.js';
+import { deuxPieds, plante, nomZone, legendeSensibilite } from '../composants/pied.js';
+import { activerLoupe, aideLoupe } from '../composants/loupe.js';
 
 const niveaux = T.sensibilite.niveaux;
 
@@ -28,7 +29,7 @@ export function afficherSeance(id) {
       <div><label for="sm">${T.seance.motif}</label><input id="sm" value="${esc(cur.motif)}" placeholder="${T.seance.motifExemple}"></div>
     </div></div>
     <div class="card"><h2>${T.seance.carte}</h2><p class="mut" style="margin-top:-6px">${T.seance.carteAide}</p>
-      <div id="fm"></div><div id="zinfo" aria-live="polite"></div>${legendeSensibilite()}<div id="zl" style="margin-top:12px"></div></div>
+      <div id="fm"></div>${aideLoupe()}<div id="zinfo" aria-live="polite"></div>${legendeSensibilite()}<div id="zl" style="margin-top:12px"></div></div>
     <div class="card"><h2>${T.seance.points}</h2>
       <input id="pin" list="pl" placeholder="${T.seance.ajouterPoint}" aria-label="${T.seance.ajouterPoint}">
       <datalist id="pl">${POINTS.map(p => `<option value="${p.code} ${p.nom} – ${esc(p.meridien.nom)}">`).join('')}</datalist>
@@ -49,17 +50,20 @@ export function afficherSeance(id) {
     }).join('');
   };
   dessinerCarte();
-  $('fm').addEventListener('click', e => {
-    const k = e.target.dataset?.z;
-    if (!k) return;
-    const n = ((cur.zones[k] || 0) + 1) % 4;
-    if (n) cur.zones[k] = n; else delete cur.zones[k];
-    dessinerCarte();
-    $('zinfo').textContent = nomZone(k) + ' : ' + niveaux[n].toLowerCase();
+  const decrire = k => nomZone(k) + ' : ' + niveaux[cur.zones[k] || 0].toLowerCase();
+  activerLoupe($('fm'), {
+    dessiner: cote => plante(cote, cur.zones),
+    surZone: k => {
+      const n = ((cur.zones[k] || 0) + 1) % 4;
+      if (n) cur.zones[k] = n; else delete cur.zones[k];
+      dessinerCarte();
+      $('zinfo').textContent = decrire(k);
+    },
+    info: decrire,
   });
   $('fm').addEventListener('mouseover', e => {
     const k = e.target.dataset?.z;
-    if (k) $('zinfo').textContent = nomZone(k) + ' : ' + niveaux[cur.zones[k] || 0].toLowerCase();
+    if (k) $('zinfo').textContent = decrire(k);
   });
 
   // Points travaillés
