@@ -1,7 +1,7 @@
 // Données de l'application (clients et séances), gardées dans le navigateur.
 //
 // Forme des données :
-//   clients : [{ id, nom, naissance, tel, email, motif, antecedents, traitements, ci: [texte], consent, consentDate }]
+//   clients : [{ id, nom, naissance, tel, email, motif, antecedents, traitements, ci: [texte] }]
 //   seances : [{ id, clientId, date, motif, zones: { 'G:foie': 1..3 }, points: ['ST36'], notes: { avant, obs, reactions, conseils } }]
 
 import { CONFIG } from '../config.js';

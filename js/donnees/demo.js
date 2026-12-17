@@ -9,10 +9,10 @@ export function donneesDemo() {
     clients: [
       { id: claire, nom: 'Claire Dumont', naissance: '1984-03-12', tel: '079 000 00 00', email: 'claire@exemple.ch',
         motif: 'Stress, sommeil léger, digestion lente', antecedents: 'Appendicectomie (2002)', traitements: 'Aucun',
-        ci: [], consent: true, consentDate: ilYa(42) },
+        ci: [] },
       { id: marc, nom: 'Marc Favre', naissance: '1961-09-30', tel: '078 000 00 00', email: '',
         motif: 'Lombalgies récurrentes', antecedents: 'Hernie discale L4-L5 (2015)', traitements: 'Anticoagulant',
-        ci: ['Traitement anticoagulant'], consent: true, consentDate: ilYa(10) },
+        ci: ['Traitement anticoagulant'] },
     ],
     seances: [
       { id: identifiant('s'), clientId: claire, date: ilYa(42), motif: 'Première séance',

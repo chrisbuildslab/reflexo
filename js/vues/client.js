@@ -107,7 +107,6 @@ export function afficherClient(id) {
       <div><h1 style="font-size:clamp(26px,6vw,34px);font-weight:800">${esc(c.nom)}</h1><div class="mut">${sousTitre}</div></div>
     </div>
     ${c.ci.length ? `<div class="alert">${icone('alerte')}<span><strong>${C.ciSignalees}</strong> ${c.ci.map(esc).join(', ')}</span></div>` : ''}
-    ${c.consent ? '' : `<div class="alert">${icone('alerte')}<span>${C.sansConsentement}</span></div>`}
     ${tuilesChiffres(ss)}
     <button class="pri large" id="news">${icone('plus')} ${C.nouvelleSeance}</button>
 
@@ -122,7 +121,6 @@ export function afficherClient(id) {
       ${CHAMPS_LONGS.map(k => `<div style="margin-top:12px"><label for="f-${k}">${C.champs[k]}</label><textarea id="f-${k}" data-f="${k}">${esc(c[k])}</textarea></div>`).join('')}
       <h3 style="margin:18px 0 4px">${C.ci}</h3><p class="mut" style="margin:0 0 10px">${C.ciAide}</p>
       <div>${CONTRE_INDICATIONS.map(x => `<button class="chip ${c.ci.includes(x) ? 'on' : ''}" data-ci="${esc(x)}" aria-pressed="${c.ci.includes(x)}">${esc(x)}</button>`).join('')}</div>
-      <label class="case"><input type="checkbox" id="cons" ${c.consent ? 'checked' : ''}> ${C.consentement}${c.consentDate ? C.le + dateLongue(c.consentDate) : ''}</label>
       <div class="row" style="margin-top:16px"><button class="pri" id="savec">${C.enregistrer}</button><button id="delc" style="background:var(--surf)">${C.supprimer}</button><span id="msg" class="mut"></span></div>
     </div>`;
 
@@ -131,7 +129,6 @@ export function afficherClient(id) {
     c.ci = c.ci.includes(v) ? c.ci.filter(x => x !== v) : [...c.ci, v];
     enregistrer(); afficherClient(id);
   });
-  $('cons').onchange = e => { c.consent = e.target.checked; c.consentDate = c.consent ? aujourdhui() : ''; enregistrer(); afficherClient(id); };
   $('savec').onclick = () => {
     $$('[data-f]').forEach(i => { c[i.dataset.f] = i.value.trim(); });
     if (!c.nom) c.nom = T.clients.sansNom;

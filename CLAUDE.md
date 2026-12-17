@@ -23,7 +23,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 ## Fonctionnalités en place
 
-1. **Clients** : liste, recherche, fiche (coordonnées, motif, antécédents, traitements), contre-indications (alerte en séance), consentement daté. Export JSON (copie), réinitialisation de la démo.
+1. **Clients** : liste, recherche, fiche (coordonnées, motif, antécédents, traitements), contre-indications (alerte en séance). Pas de case de consentement (retirée à la demande de l'utilisateur). Export JSON (copie), réinitialisation de la démo.
 2. **Séance** : carte plantaire cliquable (4 niveaux : aucune / légère / modérée / forte), points MTC travaillés, notes en 4 rubriques avec mots-modèles.
 3. **Évolution** : barres des zones sensibles par séance, comparaison A/B (cartes + listes améliorées / aggravées / nouvelles).
 4. **Carte du pied** (onglet) : deux modes séparés (choix de l'utilisateur) :
@@ -106,6 +106,7 @@ Conventions :
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
 - 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
+- 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte).
 
 ## Prochaines étapes possibles
 

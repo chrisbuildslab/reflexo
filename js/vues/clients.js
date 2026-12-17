@@ -26,7 +26,7 @@ export function ligneClient(c, options = {}) {
 }
 
 export function nouveauClient() {
-  const c = { id: identifiant('c'), nom: T.clients.nomParDefaut, naissance: '', tel: '', email: '', motif: '', antecedents: '', traitements: '', ci: [], consent: false, consentDate: '' };
+  const c = { id: identifiant('c'), nom: T.clients.nomParDefaut, naissance: '', tel: '', email: '', motif: '', antecedents: '', traitements: '', ci: [] };
   store.db.clients.push(c);
   enregistrer();
   return c;
