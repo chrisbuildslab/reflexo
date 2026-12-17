@@ -37,6 +37,7 @@ body { padding-bottom: calc(var(--hauteur-onglets) + var(--sur-bas)); }
 .int [data-z] { cursor: pointer; }
 .int [data-z]:hover { stroke: var(--acc); stroke-width: 2; }
 .trait[data-z] { fill: none; stroke-width: 6; stroke-linecap: round; stroke: var(--zone-plein); }
+.trait-cible[data-z], .int .trait-cible[data-z]:hover { fill: none; stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; }
 .voute { fill: none; stroke: var(--line); stroke-width: 10; stroke-linecap: round; opacity: .8; }
 .repere-ligne { stroke: var(--mut); stroke-width: .7; stroke-dasharray: 3 4; opacity: .6; pointer-events: none; }
 .hl { fill: var(--nuit) !important; stroke: var(--surf) !important; }

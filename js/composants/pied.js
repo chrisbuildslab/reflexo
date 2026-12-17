@@ -75,7 +75,9 @@ export function plante(cote, niveaux = {}, options = {}) {
     const rappel = options.rappel && options.rappel[cle] && !(niveaux[cle] > 0);
     const classes = [z.formes[0].type === 'trace' ? 'trait' : '', options.surbrillance === cle ? 'hl' : '', rappel ? 'rappel' : ''].join(' ').trim();
     const attrs = `data-z="${cle}" class="${classes}" ${styleZone(z, niveaux[cle] || 0)}`;
-    return z.formes.map(f => svgForme(f, attrs)).join('');
+    // Les lignes (colonne, uretère, nerf) reçoivent une zone de toucher invisible plus large.
+    const cible = f => (f.type === 'trace' ? svgForme(f, `data-z="${cle}" class="trait-cible"`) : '');
+    return z.formes.map(f => svgForme(f, attrs) + cible(f)).join('');
   }).join('');
   const noms = CONFIG.styleCarte === 'B' && !options.sansNoms && !options.sansZones ? nomsDesZones(cote) : '';
   const contour = `<path class="foot" d="${SEMELLE}"/>${ORTEILS.map(o => `<path class="foot" d="${o}"/>`).join('')}${options.sansZones ? '' : `<path class="voute" d="${VOUTE}"/>`}`;

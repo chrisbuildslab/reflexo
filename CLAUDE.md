@@ -43,7 +43,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`).
 - Notes de séance : les mots proposés se cochent/décochent (pastille jaune quand le mot est dans le texte).
 - Convention des vues plantaires : pied gauche à gauche, gros orteils vers l'intérieur.
-- **Pied réaliste** (2026-12-17) : semelle + 5 orteils séparés, ombre de voûte, zones aux contours libres (`chemin()`) calées sur 4 lignes repères (base des orteils 103, diaphragme 172, taille 258, talon 364). Lignes : colonne, uretère, nerf sciatique (`trace()`). Pas de planche de référence fournie : tracés d'après les planches courantes (Ingham / Marquardt).
+- **Pied réaliste** (2026-12-17) : semelle + 5 orteils séparés, ombre de voûte, zones aux contours libres (`chemin()`) calées sur 4 lignes repères (base des orteils 103, diaphragme 172, taille 258, talon 364). Lignes : colonne, uretère, nerf sciatique (`trace()`), avec une zone de toucher invisible plus large (`.trait-cible`, 18 unités). Pas de planche de référence fournie : tracés d'après les planches courantes (Ingham / Marquardt).
 - Les tracés réflexes sont **schématiques** et varient selon les écoles : à valider par l'utilisateur.
 
 ## iPhone / responsive
