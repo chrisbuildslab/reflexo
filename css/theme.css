@@ -32,6 +32,7 @@
   /* Carte du pied */
   --pied-trait: #1f2a44;              /* contour du pied */
   --zone-plein: #e6e6eb;              /* zone au repos (style « plein ») */
+  --zone-trait: #c4c4cc;              /* ligne au repos (colonne, uretère, nerf) */
   --zone: rgba(17, 17, 17, .06);      /* zone au repos (style B) */
   --zs:   rgba(17, 17, 17, .3);
 
@@ -59,7 +60,7 @@
   :root:not([data-theme=light]) {
     --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --mut: #98989f; --line: #2c2c2e;
     --alerte: #3a1a14; --alerte-texte: #ffb4a3;
-    --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #3a3a3c;
+    --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #3a3a3c; --zone-trait: #636366;
     --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
   }
 }
@@ -67,7 +68,7 @@
   color-scheme: dark;
   --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --mut: #98989f; --line: #2c2c2e;
   --alerte: #3a1a14; --alerte-texte: #ffb4a3;
-  --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #3a3a3c;
+  --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #3a3a3c; --zone-trait: #636366;
   --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
 }
 :root[data-theme=light] { color-scheme: light; }

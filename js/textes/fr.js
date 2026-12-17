@@ -143,6 +143,8 @@ export const T = {
     utiliseDans: n => `Utilisé dans ${n} séance${n > 1 ? 's' : ''}.`,
     pasUtilise: 'Pas encore utilisé dans une séance.',
     aVenir: 'Vues de côté à venir : KI3, KI6, SP6, BL60.',
+    choisirZone: 'Touchez une zone pour voir sa fiche ; touchez-la à nouveau pour la désélectionner.',
+    choisirPoint: 'Touchez un point pour voir sa fiche ; touchez-le à nouveau pour le désélectionner.',
   },
 
   atlas: {

@@ -4,7 +4,8 @@
 import { CONFIG, SENSIBILITE, POINT } from '../config.js';
 import { T } from '../textes/index.js';
 import { ZONES_PIED, SYSTEMES } from '../donnees/zones-pied.js';
-import { CONTOUR_PLANTE, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES } from '../donnees/contours-pied.js';
+import { SEMELLE, ORTEILS, VOUTE, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES } from '../donnees/contours-pied.js';
+import { LIGNES_REPERES } from '../donnees/zones-pied.js';
 import { surface, centre, contient, svgForme } from '../outils/formes.js';
 import { esc } from '../outils/texte.js';
 
@@ -47,7 +48,7 @@ const nomPied = cote => T.pied.titre[cote];
 function styleZone(zone, niveau) {
   const couleur = SENSIBILITE.couleurs[niveau];
   const couleurSysteme = CONFIG.styleCarte === 'C' ? SYSTEMES[zone.systeme].couleur : CONFIG.styleCarte === 'plein' ? 'var(--zone-plein)' : 'var(--zone)';
-  if (zone.formes[0].type === 'trace') return `style="stroke:${niveau ? couleur : couleurSysteme}"`;
+  if (zone.formes[0].type === 'trace') return `style="stroke:${niveau ? couleur : CONFIG.styleCarte === 'plein' ? 'var(--zone-trait)' : couleurSysteme}"`;
   if (niveau) return CONFIG.styleCarte === 'plein' ? `style="fill:${couleur}"` : `style="fill:${couleur};stroke:${SENSIBILITE.contour};stroke-width:2"`;
   if (CONFIG.styleCarte !== 'B') return `style="fill:${couleurSysteme}"`;
   return 'style="fill:transparent;stroke:var(--mut);stroke-width:.9;stroke-dasharray:3 3"';
@@ -66,16 +67,19 @@ function nomsDesZones(cote) {
 /**
  * Plante d'un pied.
  * niveaux : { 'D:foie': 2, … } sensibilité à afficher
- * options : surbrillance (clé de zone), sansNoms, sansZones, pardessus (SVG ajouté au-dessus), legende (texte sous le dessin)
+ * options : surbrillance (clé de zone), sansNoms, sansZones, reperes (lignes repères), pardessus (SVG ajouté au-dessus), legende (texte sous le dessin)
  */
 export function plante(cote, niveaux = {}, options = {}) {
   const zones = options.sansZones ? '' : zonesTriees(cote).map(z => {
     const cle = cleZone(cote, z.id);
-    const attrs = `data-z="${cle}" class="${options.surbrillance === cle ? 'hl' : ''}" ${styleZone(z, niveaux[cle] || 0)}`;
+    const classes = [z.formes[0].type === 'trace' ? 'trait' : '', options.surbrillance === cle ? 'hl' : ''].join(' ').trim();
+    const attrs = `data-z="${cle}" class="${classes}" ${styleZone(z, niveaux[cle] || 0)}`;
     return z.formes.map(f => svgForme(f, attrs)).join('');
   }).join('');
   const noms = CONFIG.styleCarte === 'B' && !options.sansNoms && !options.sansZones ? nomsDesZones(cote) : '';
-  return `<figure data-cote="${cote}"><svg viewBox="0 0 200 470" role="img" aria-label="${nomPied(cote)}, ${T.pied.vuePlantaire}">${miroir(cote)}<path class="foot" d="${CONTOUR_PLANTE}"/>${zones}${noms}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || nomPied(cote)}</figcaption></figure>`;
+  const contour = `<path class="foot" d="${SEMELLE}"/>${ORTEILS.map(o => `<path class="foot" d="${o}"/>`).join('')}<path class="voute" d="${VOUTE}"/>`;
+  const reperes = options.reperes ? LIGNES_REPERES.map(l => `<line class="repere-ligne" x1="12" x2="192" y1="${l.y}" y2="${l.y}"><title>${l.nom}</title></line>`).join('') : '';
+  return `<figure data-cote="${cote}"><svg viewBox="0 0 200 470" role="img" aria-label="${nomPied(cote)}, ${T.pied.vuePlantaire}">${miroir(cote)}${contour}${zones}${reperes}${noms}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || nomPied(cote)}</figcaption></figure>`;
 }
 
 // Les deux plantes côte à côte. options : interactif, petit, + options de plante().

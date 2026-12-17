@@ -27,7 +27,8 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 2. **Séance** : carte plantaire cliquable (4 niveaux : aucune / légère / modérée / forte), points MTC travaillés, notes en 4 rubriques avec mots-modèles.
 3. **Évolution** : barres des zones sensibles par séance, comparaison A/B (cartes + listes améliorées / aggravées / nouvelles).
 4. **Carte du pied** (onglet) : deux modes séparés (choix de l'utilisateur) :
-   - *Zones réflexes* : deux plantes (gauche/droite), recherche, fiche de zone (système, nb de séances).
+   - *Zones réflexes* : deux plantes (gauche/droite) avec lignes repères, recherche, fiche de zone (système, nb de séances).
+   - Toucher à nouveau la zone / le point sélectionné le **désélectionne** ; rien n'est sélectionné à l'ouverture.
    - Sur téléphone (≤ 600 px), toucher un pied ouvre la **loupe** (option C choisie) : pied agrandi, défilable, zones notées dedans ; idem en séance.
    - *Points MTC* : vue du dessus (cheville option C : malléoles dans le contour + repères tendineux en pointillé) et plante, même taille. Points : LR2, LR3, ST44, GB41, SP3, BL67 (dessus), KI1 (plante, indique la zone réflexe recouverte).
 5. **Atlas des méridiens** : horloge circadienne (12 méridiens colorés par élément), ~40 points usuels avec localisation, recherche, précautions grossesse.
@@ -41,7 +42,8 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`).
 - Notes de séance : les mots proposés se cochent/décochent (pastille jaune quand le mot est dans le texte).
 - Convention des vues plantaires : pied gauche à gauche, gros orteils vers l'intérieur.
-- Les tracés réflexes sont **schématiques** (d'après les planches courantes) et varient selon les écoles : à valider par l'utilisateur.
+- **Pied réaliste** (2026-12-17) : semelle + 5 orteils séparés, ombre de voûte, zones aux contours libres (`chemin()`) calées sur 4 lignes repères (base des orteils 103, diaphragme 172, taille 258, talon 364). Lignes : colonne, uretère, nerf sciatique (`trace()`). Pas de planche de référence fournie : tracés d'après les planches courantes (Ingham / Marquardt).
+- Les tracés réflexes sont **schématiques** et varient selon les écoles : à valider par l'utilisateur.
 
 ## iPhone / responsive
 
@@ -63,13 +65,13 @@ js/app.js             ONGLETS (id, nom, icône, vue) et ECRANS (#client-ID, #sea
 js/config.js          CONFIG (style de carte, clé de stockage, langue), SENSIBILITE, POINT
 js/textes/fr.js       objet T : tous les textes ; js/textes/index.js choisit la langue
 js/donnees/
-  zones-pied.js       SYSTEMES, ZONES_PIED { G, D } : { id, nom, systeme, formes }
-  contours-pied.js    CONTOUR_PLANTE, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES
+  zones-pied.js       SYSTEMES, LIGNES_REPERES, ZONES_PIED { G, D } : { id, nom, systeme, formes }
+  contours-pied.js    SEMELLE, ORTEILS, CONTOUR_PLANTE (semelle + orteils), VOUTE, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES
   meridiens.js        ELEMENTS, MERIDIENS (code, abreviation, nom, element, yinYang, heures, nbPoints, points), POINTS, pointParCode
   points-pied.js      POINTS_PIED : { code, vue: 'dessus'|'plante', x, y }
   cabinet.js          CONTRE_INDICATIONS, MODELES_NOTES
   demo.js             donneesDemo()
-js/outils/            formes.js (rect/ellipse/cercle/trace → SVG, surface, contient), dates.js, texte.js (esc, pluriel, identifiant),
+js/outils/            formes.js (rect/ellipse/cercle/trace/chemin → SVG, surface, centre, contient), dates.js, texte.js (esc, pluriel, identifiant),
                       stockage.js (store.db, store.brouillon, enregistrer, reinitialiser, client, seance, seancesDe), dom.js, hasard.js
 js/composants/        pied.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…), horloge.js, loupe.js, icones.js (icone(nom))
 js/vues/              accueil, clients (ligneClient, nouveauClient, initiales), client (commencerSeance), seance, nouvelle-seance, carte, atlas, revision (scoreRevision) — chacune exporte afficherX()
@@ -106,7 +108,7 @@ Conventions :
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
 - 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
-- 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte).
+- 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher.
 
 ## Prochaines étapes possibles
 

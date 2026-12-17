@@ -36,8 +36,11 @@ body { padding-bottom: calc(var(--hauteur-onglets) + var(--sur-bas)); }
 [data-z] { stroke: var(--surf); stroke-width: 1.5; transition: fill .15s; }
 .int [data-z] { cursor: pointer; }
 .int [data-z]:hover { stroke: var(--acc); stroke-width: 2; }
-path[data-z] { fill: none; stroke-width: 7; stroke-linecap: round; stroke: var(--zone-plein); }
-.hl { fill: var(--nuit) !important; stroke: var(--nuit) !important; }
+.trait[data-z] { fill: none; stroke-width: 6; stroke-linecap: round; stroke: var(--zone-plein); }
+.voute { fill: none; stroke: var(--line); stroke-width: 10; stroke-linecap: round; opacity: .8; }
+.repere-ligne { stroke: var(--mut); stroke-width: .7; stroke-dasharray: 3 4; opacity: .6; pointer-events: none; }
+.hl { fill: var(--nuit) !important; stroke: var(--surf) !important; }
+.trait.hl { stroke: var(--nuit) !important; }
 [data-p] { cursor: pointer; }
 .point-nom { fill: var(--ink); font-weight: 600; }
 

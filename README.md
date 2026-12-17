@@ -19,7 +19,7 @@ Ou en ligne via GitHub Pages (Réglages du dépôt → Pages → branche `main`,
 |---|---|
 | Couleurs, polices, tailles | `css/theme.css` |
 | Un texte de l'interface | `js/textes/fr.js` |
-| Une zone réflexe (position, nom, système) | `js/donnees/zones-pied.js` |
+| Une zone réflexe (position, nom, système) | `js/donnees/zones-pied.js` (formes `chemin('M… Z')`, lignes `trace('M…')`) |
 | Le dessin du pied | `js/donnees/contours-pied.js` |
 | Un méridien ou un point MTC | `js/donnees/meridiens.js` |
 | La position d'un point sur le pied | `js/donnees/points-pied.js` |
