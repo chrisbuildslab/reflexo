@@ -40,6 +40,7 @@ body { padding-bottom: calc(var(--hauteur-onglets) + var(--sur-bas)); }
 .voute { fill: none; stroke: var(--line); stroke-width: 10; stroke-linecap: round; opacity: .8; }
 .repere-ligne { stroke: var(--mut); stroke-width: .7; stroke-dasharray: 3 4; opacity: .6; pointer-events: none; }
 .hl { fill: var(--nuit) !important; stroke: var(--surf) !important; }
+.rappel[data-z] { stroke: #D4537E; stroke-width: 2; stroke-dasharray: 4 3; }
 .trait.hl { stroke: var(--nuit) !important; }
 [data-p] { cursor: pointer; }
 .point-nom { fill: var(--ink); font-weight: 600; }
@@ -53,14 +54,18 @@ body { padding-bottom: calc(var(--hauteur-onglets) + var(--sur-bas)); }
 /* ---------- Séance ---------- */
 #zinfo { min-height: 26px; text-align: center; font-weight: 600; margin-top: 8px; font-size: 15px; }
 
-/* ---------- Évolution ---------- */
-.barres { display: flex; gap: 8px; align-items: flex-end; height: 130px; padding: 12px 12px 8px; }
-.barres .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
-.barres .pile { width: 100%; max-width: 46px; display: flex; flex-direction: column-reverse; border-radius: 8px; overflow: hidden; }
-.barres .total { font-size: 13px; font-weight: 700; }
-.barres .date { font-size: 11px; color: var(--mut); white-space: nowrap; }
+/* ---------- Dernière séance et suivi ---------- */
+.tendance { flex: none; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+.tendance.mieux { background: #d6f3e7; color: #0b3d2b; }
+.tendance.stable { background: var(--card); color: var(--mut); }
+.tendance.pire, .tendance.nouvelle { background: var(--alerte); color: var(--alerte-texte); }
+.card .tendance.stable { background: var(--surf); }
+.suivi-ligne { display: grid; gap: 4px; align-items: center; width: 100%; min-width: max-content; padding: 3px 4px; border-radius: 10px; background: transparent; min-height: 36px; font-weight: 400; text-align: left; justify-content: stretch; }
+button.suivi-ligne:hover, .suivi-ligne.on { background: var(--surf); }
+.suivi-nom { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suivi-date { font-size: 11px; color: var(--mut); text-align: center; white-space: nowrap; }
+.suivi-case { height: 26px; border-radius: 7px; }
 .diff { margin: 6px 0 0; padding-left: 18px; }
-.diff li { margin: 4px 0; }
 
 /* ---------- Atlas ---------- */
 .horloge { width: 100%; max-width: 320px; display: block; margin: 0 auto; }

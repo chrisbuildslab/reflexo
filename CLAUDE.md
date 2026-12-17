@@ -25,12 +25,13 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 1. **Clients** : liste, recherche, fiche (coordonnées, motif, antécédents, traitements), contre-indications (alerte en séance). Pas de case de consentement (retirée à la demande de l'utilisateur). Export JSON (copie), réinitialisation de la démo.
 2. **Séance** : carte plantaire cliquable (4 niveaux : aucune / légère / modérée / forte), points MTC travaillés, notes en 4 rubriques avec mots-modèles.
-3. **Évolution** : barres des zones sensibles par séance, comparaison A/B (cartes + listes améliorées / aggravées / nouvelles).
+3. **Suivi** (fiche client) : bloc *Dernière séance* (zones sensibles + tendance Mieux / Stable / Plus sensible / Nouvelle vs séance d'avant, chiffres mieux / nouvelles / disparues) et tableau *Suivi zone par zone* (une case par séance, 8 dernières ; toucher une ligne → zone allumée sur le pied + parcours). Les barres de comptage et la comparaison A/B ont été retirées.
+   - En séance : **rappel** en contour pointillé rose des zones sensibles de la séance précédente (si pas encore notées).
 4. **Carte du pied** (onglet) : deux modes séparés (choix de l'utilisateur) :
    - *Zones réflexes* : deux plantes (gauche/droite) avec lignes repères, recherche, fiche de zone (système, nb de séances).
    - Toucher à nouveau la zone / le point sélectionné le **désélectionne** ; rien n'est sélectionné à l'ouverture.
    - Sur téléphone (≤ 600 px), toucher un pied ouvre la **loupe** (option C choisie) : pied agrandi, défilable, zones notées dedans ; idem en séance.
-   - *Points MTC* : vue du dessus (cheville option C : malléoles dans le contour + repères tendineux en pointillé) et plante, même taille. Points : LR2, LR3, ST44, GB41, SP3, BL67 (dessus), KI1 (plante, indique la zone réflexe recouverte).
+   - *Points MTC* : vue du dessus (mêmes orteils séparés que la plante, cheville avec malléoles, repères tendineux en pointillé) et plante, même taille. Position du nom de chaque point réglable (`etiquette` dans `points-pied.js`). Points : LR2, LR3, ST44, GB41, SP3, BL67 (dessus), KI1 (plante, indique la zone réflexe recouverte).
 5. **Atlas des méridiens** : horloge circadienne (12 méridiens colorés par élément), ~40 points usuels avec localisation, recherche, précautions grossesse.
 6. **Révision** : quiz réflexologie / MTC / mélangé (noms des zones masqués dans le quiz).
 
@@ -108,7 +109,7 @@ Conventions :
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
 - 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
-- 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher.
+- 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher. Fiche : nouveau **suivi** (dernière séance + tableau zone par zone), rappel en séance. Dessus du pied redessiné comme la plante.
 
 ## Prochaines étapes possibles
 

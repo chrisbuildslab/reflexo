@@ -7,7 +7,7 @@ import { store, enregistrer, client, seancesDe } from '../outils/stockage.js';
 import { $, $$, app, message, allerA, boutonConfirme } from '../outils/dom.js';
 import { esc, pluriel, identifiant } from '../outils/texte.js';
 import { aujourdhui, dateLongue, dateCourte, age } from '../outils/dates.js';
-import { deuxPieds, nomZone, legendeSensibilite } from '../composants/pied.js';
+import { deuxPieds, zoneDeCle } from '../composants/pied.js';
 import { icone } from '../composants/icones.js';
 import { initiales } from './clients.js';
 
@@ -25,52 +25,69 @@ export function commencerSeance(clientId) {
   allerA('seance-' + store.brouillon.id);
 }
 
-/* ---------- Évolution ---------- */
+/* ---------- Dernière séance et suivi ---------- */
 
-function barres(seances) {
-  const compte = seances.map(s => [1, 2, 3].map(n => Object.values(s.zones).filter(v => v === n).length));
-  const max = Math.max(1, ...compte.map(c => c[0] + c[1] + c[2]));
-  return `<div class="barres">${seances.map((s, i) => {
-    const c = compte[i], total = c[0] + c[1] + c[2];
-    const pile = c.map((n, j) => n ? `<span style="height:${n / max * 80}px;background:${SENSIBILITE.couleurs[j + 1]}" title="${niveaux[j + 1]} : ${n}"></span>` : '').join('');
-    return `<div class="col"><span class="total">${total}</span><div class="pile">${pile}</div><span class="date">${dateCourte(s.date)}</span></div>`;
-  }).join('')}</div>`;
+// Libellé court d'une zone : « Foie · droit ».
+function libelle(cle) {
+  const r = zoneDeCle(cle);
+  return r ? `${esc(r.zone.nom)} <span class="mut">· ${r.cote === 'G' ? 'gauche' : 'droit'}</span>` : esc(cle);
 }
 
-function comparer(a, b) {
-  const cles = [...new Set([...Object.keys(a.zones), ...Object.keys(b.zones)])];
-  const aggravees = [], ameliorees = [], nouvelles = [];
-  cles.forEach(k => {
-    const x = a.zones[k] || 0, y = b.zones[k] || 0;
-    if (y < x) ameliorees.push([k, x, y]);
-    else if (y > x) (x ? aggravees : nouvelles).push([k, x, y]);
-  });
-  const liste = l => l.length
-    ? '<ul class="diff">' + l.map(([k, x, y]) => `<li>${esc(nomZone(k))} : ${niveaux[x].toLowerCase()} → ${niveaux[y].toLowerCase()}</li>`).join('') + '</ul>'
-    : `<p class="mut" style="margin:4px 0 0">${T.commun.aucune}</p>`;
-  $('cmp').innerHTML = `
-    <div class="grid" style="margin-top:14px">
-      <div><p class="mut" style="text-align:center;margin:0 0 6px">A · ${dateCourte(a.date)}</p>${deuxPieds(a.zones, { petit: true })}</div>
-      <div><p class="mut" style="text-align:center;margin:0 0 6px">B · ${dateCourte(b.date)}</p>${deuxPieds(b.zones, { petit: true })}</div>
-    </div>
-    <div class="grid" style="margin-top:14px">
-      <div><h3>${C.ameliorees}</h3>${liste(ameliorees)}</div>
-      <div><h3>${C.aggravees}</h3>${liste(aggravees)}</div>
-      <div><h3>${C.nouvelles}</h3>${liste(nouvelles)}</div>
-    </div>`;
+// Tendance d'une zone entre la séance d'avant (a) et la dernière (b).
+function tendance(a, b) {
+  if (!a && b) return ['nouvelle', C.tendances.nouvelle];
+  if (b < a) return ['mieux', C.tendances.mieux];
+  if (b > a) return ['pire', C.tendances.pire];
+  return ['stable', C.tendances.stable];
 }
 
-function blocEvolution(ss) {
+function blocDerniere(ss) {
   if (!ss.length) return '';
-  const options = defaut => ss.map((s, i) => `<option value="${s.id}" ${i === defaut ? 'selected' : ''}>${dateLongue(s.date)}</option>`).join('');
-  const comparaison = ss.length > 1 ? `
-    <h3 style="margin:20px 0 10px">${C.comparer}</h3>
-    <div class="grid">
-      <div><label for="ca">${C.seanceA}</label><select id="ca">${options(0)}</select></div>
-      <div><label for="cb">${C.seanceB}</label><select id="cb">${options(ss.length - 1)}</select></div>
-    </div><div id="cmp"></div>` : '';
-  return `<h2 class="section">${C.evolution}</h2>
-    <div class="card"><p class="mut" style="margin:0">${C.evolutionAide}</p>${barres(ss)}${legendeSensibilite(false)}${comparaison}</div>`;
+  const der = ss[ss.length - 1], avant = ss[ss.length - 2];
+  const cles = Object.keys(der.zones).filter(k => der.zones[k] > 0).sort((a, b) => der.zones[b] - der.zones[a]);
+  const lignes = cles.map(k => {
+    const n = der.zones[k];
+    const t = avant ? tendance(avant.zones[k] || 0, n) : null;
+    return `<div class="ligne" style="min-height:48px;padding:10px 12px"><span class="pastille-couleur" style="width:12px;height:12px;background:${SENSIBILITE.couleurs[n]}"></span>
+      <span class="corps"><span class="titre">${libelle(k)}</span> <span class="mut">· ${niveaux[n].toLowerCase()}</span></span>
+      ${t ? `<span class="tendance ${t[0]}">${t[1]}</span>` : ''}</div>`;
+  }).join('') || `<p class="mut">${C.aucuneZone}</p>`;
+  let chiffres = '';
+  if (avant) {
+    const toutes = new Set([...Object.keys(avant.zones), ...Object.keys(der.zones)]);
+    let mieux = 0, nouvelles = 0, disparues = 0;
+    toutes.forEach(k => {
+      const a = avant.zones[k] || 0, b = der.zones[k] || 0;
+      if (a && !b) disparues++; else if (!a && b) nouvelles++; else if (b < a) mieux++;
+    });
+    chiffres = `<div class="tuiles trois" style="margin-top:10px">
+      <div class="tuile petite menthe"><span class="tuile-chiffre">${mieux}</span><span class="tuile-sous">${C.nbMieux}</span></div>
+      <div class="tuile petite" style="background:var(--alerte);color:var(--alerte-texte)"><span class="tuile-chiffre">${nouvelles}</span><span class="tuile-sous">${C.nbNouvelles}</span></div>
+      <div class="tuile petite" style="background:var(--card);color:var(--ink)"><span class="tuile-chiffre">${disparues}</span><span class="tuile-sous">${C.nbDisparues}</span></div>
+    </div>`;
+  }
+  const sous = avant ? C.compareeA(dateLongue(der.date)) + dateLongue(avant.date) : C.seule(dateLongue(der.date));
+  return `<h2 class="section" style="margin-bottom:2px">${C.derniere}</h2><p class="mut" style="margin:0 0 10px">${sous}</p>
+    <div class="lignes">${lignes}</div>${chiffres}`;
+}
+
+let suiviChoisi = null;   // zone sélectionnée dans le tableau de suivi
+
+function blocSuivi(ss) {
+  if (ss.length < 2) return '';
+  const colonnes = ss.slice(-8);   // les 8 dernières séances
+  const der = colonnes[colonnes.length - 1];
+  const cles = [...new Set(colonnes.flatMap(s => Object.keys(s.zones).filter(k => s.zones[k] > 0)))]
+    .sort((a, b) => (der.zones[b] || 0) - (der.zones[a] || 0) || Math.max(...colonnes.map(s => s.zones[b] || 0)) - Math.max(...colonnes.map(s => s.zones[a] || 0)));
+  const grille = `grid-template-columns:minmax(120px,1fr) repeat(${colonnes.length},34px)`;
+  const entete = `<div class="suivi-ligne" style="${grille}"><span></span>${colonnes.map(s => `<span class="suivi-date">${dateCourte(s.date)}</span>`).join('')}</div>`;
+  const lignes = cles.map(k => `<button class="suivi-ligne ${suiviChoisi === k ? 'on' : ''}" style="${grille}" data-suivi="${k}" aria-pressed="${suiviChoisi === k}">
+      <span class="suivi-nom">${libelle(k)}</span>${colonnes.map(s => `<span class="suivi-case" style="background:${SENSIBILITE.couleurs[s.zones[k] || 0] || 'var(--zone-plein)'}"></span>`).join('')}</button>`).join('');
+  const legende = `<div class="legend gauche" style="margin-top:8px">${niveaux.map((n, i) => `<span><i style="border-radius:3px;background:${SENSIBILITE.couleurs[i] || 'var(--zone-plein)'}"></i>${i ? n : C.rien}</span>`).join('')}</div>`;
+  const detail = suiviChoisi ? `<div class="pieds-fond" style="margin-top:12px">${deuxPieds({}, { petit: true, surbrillance: suiviChoisi, sansNoms: true })}
+      <p style="text-align:center;margin:8px 0 0"><strong>${libelle(suiviChoisi)}</strong><br><span class="mut">${C.parcours}${colonnes.map(s => s.zones[suiviChoisi] ? niveaux[s.zones[suiviChoisi]].toLowerCase() : '—').join(' → ')}</span></p></div>` : '';
+  return `<h2 class="section" style="margin-bottom:2px">${C.suivi}</h2><p class="mut" style="margin:0 0 10px">${C.suiviAide}</p>
+    <div class="card" style="padding:12px"><div class="scroll">${entete}${lignes}</div>${legende}</div>${detail}`;
 }
 
 /* ---------- Écran ---------- */
@@ -84,17 +101,17 @@ function ligneSeance(s) {
 
 function tuilesChiffres(ss) {
   if (!ss.length) return '';
-  const ecart = nbSensibles(ss[ss.length - 1]) - nbSensibles(ss[0]);
-  const ecartTexte = ss.length > 1 ? (ecart > 0 ? '+' : ecart < 0 ? '−' : '') + Math.abs(ecart) : '—';
+  const der = ss[ss.length - 1];
   return `<div class="tuiles trois" style="margin-bottom:12px">
     <div class="tuile petite nuit"><span class="tuile-chiffre">${ss.length}</span><span class="tuile-sous">${C.statSeances(ss.length)}</span></div>
-    <div class="tuile petite menthe"><span class="tuile-chiffre">${ecartTexte}</span><span class="tuile-sous">${C.statProgres}</span></div>
-    <div class="tuile petite jaune"><span class="tuile-chiffre">${C.ilYa(joursDepuis(ss[ss.length - 1].date))}</span><span class="tuile-sous">${C.statDerniere}</span></div>
+    <div class="tuile petite menthe"><span class="tuile-chiffre">${nbSensibles(der)}</span><span class="tuile-sous">${C.statSensibles}</span></div>
+    <div class="tuile petite jaune"><span class="tuile-chiffre">${C.ilYa(joursDepuis(der.date))}</span><span class="tuile-sous">${C.statDerniere}</span></div>
   </div>`;
 }
 
 export function afficherClient(id) {
   const c = client(id);
+  if (afficherClient.dernier !== id) { suiviChoisi = null; afficherClient.dernier = id; }
   if (!c) { allerA('clients'); return; }
   const ss = seancesDe(id);
   const a = age(c.naissance);
@@ -113,7 +130,8 @@ export function afficherClient(id) {
     <h2 class="section">${C.seances}</h2>
     <div class="lignes">${ss.slice().reverse().map(ligneSeance).join('') || `<p class="mut">${C.aucuneSeance}</p>`}</div>
 
-    ${blocEvolution(ss)}
+    ${blocDerniere(ss)}
+    <div id="suivi">${blocSuivi(ss)}</div>
 
     <h2 class="section">${C.fiche}</h2>
     <div class="card">
@@ -140,10 +158,13 @@ export function afficherClient(id) {
     enregistrer(); allerA('clients');
   });
   $('news').onclick = () => commencerSeance(id);
-  if (ss.length > 1) {
-    const ca = $('ca'), cb = $('cb');
-    const maj = () => comparer(ss.find(s => s.id === ca.value), ss.find(s => s.id === cb.value));
-    ca.onchange = cb.onchange = maj;
-    maj();
-  }
+  activerSuivi(ss);
+}
+
+function activerSuivi(ss) {
+  $$('[data-suivi]').forEach(b => b.onclick = () => {
+    suiviChoisi = suiviChoisi === b.dataset.suivi ? null : b.dataset.suivi;
+    $('suivi').innerHTML = blocSuivi(ss);
+    activerSuivi(ss);
+  });
 }

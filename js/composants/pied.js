@@ -4,7 +4,7 @@
 import { CONFIG, SENSIBILITE, POINT } from '../config.js';
 import { T } from '../textes/index.js';
 import { ZONES_PIED, SYSTEMES } from '../donnees/zones-pied.js';
-import { SEMELLE, ORTEILS, VOUTE, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES } from '../donnees/contours-pied.js';
+import { SEMELLE, ORTEILS, VOUTE, DESSUS_CORPS, REPERES_DESSUS, ONGLES } from '../donnees/contours-pied.js';
 import { LIGNES_REPERES } from '../donnees/zones-pied.js';
 import { surface, centre, contient, svgForme } from '../outils/formes.js';
 import { esc } from '../outils/texte.js';
@@ -67,17 +67,18 @@ function nomsDesZones(cote) {
 /**
  * Plante d'un pied.
  * niveaux : { 'D:foie': 2, … } sensibilité à afficher
- * options : surbrillance (clé de zone), sansNoms, sansZones, reperes (lignes repères), pardessus (SVG ajouté au-dessus), legende (texte sous le dessin)
+ * options : surbrillance (clé de zone), rappel ({ clé: niveau } : contour pointillé sur ces zones si non notées), sansNoms, sansZones, reperes (lignes repères), pardessus (SVG ajouté au-dessus), legende (texte sous le dessin)
  */
 export function plante(cote, niveaux = {}, options = {}) {
   const zones = options.sansZones ? '' : zonesTriees(cote).map(z => {
     const cle = cleZone(cote, z.id);
-    const classes = [z.formes[0].type === 'trace' ? 'trait' : '', options.surbrillance === cle ? 'hl' : ''].join(' ').trim();
+    const rappel = options.rappel && options.rappel[cle] && !(niveaux[cle] > 0);
+    const classes = [z.formes[0].type === 'trace' ? 'trait' : '', options.surbrillance === cle ? 'hl' : '', rappel ? 'rappel' : ''].join(' ').trim();
     const attrs = `data-z="${cle}" class="${classes}" ${styleZone(z, niveaux[cle] || 0)}`;
     return z.formes.map(f => svgForme(f, attrs)).join('');
   }).join('');
   const noms = CONFIG.styleCarte === 'B' && !options.sansNoms && !options.sansZones ? nomsDesZones(cote) : '';
-  const contour = `<path class="foot" d="${SEMELLE}"/>${ORTEILS.map(o => `<path class="foot" d="${o}"/>`).join('')}<path class="voute" d="${VOUTE}"/>`;
+  const contour = `<path class="foot" d="${SEMELLE}"/>${ORTEILS.map(o => `<path class="foot" d="${o}"/>`).join('')}${options.sansZones ? '' : `<path class="voute" d="${VOUTE}"/>`}`;
   const reperes = options.reperes ? LIGNES_REPERES.map(l => `<line class="repere-ligne" x1="12" x2="192" y1="${l.y}" y2="${l.y}"><title>${l.nom}</title></line>`).join('') : '';
   return `<figure data-cote="${cote}"><svg viewBox="0 0 200 470" role="img" aria-label="${nomPied(cote)}, ${T.pied.vuePlantaire}">${miroir(cote)}${contour}${zones}${reperes}${noms}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || nomPied(cote)}</figcaption></figure>`;
 }
@@ -89,10 +90,13 @@ export const deuxPieds = (niveaux, options = {}) =>
 // Points MTC (liste de js/donnees/points-pied.js), en coordonnées d'écran.
 export function pointsSvg(liste, cote, actif) {
   return liste.map(p => {
-    const on = p.code === actif, x = cote === 'G' ? 200 - p.x : p.x, y = p.y, aDroite = x > 150;
+    const on = p.code === actif, x = cote === 'G' ? 200 - p.x : p.x, y = p.y;
+    let pos = p.etiquette || (x > 150 ? 'gauche' : 'droite');
+    if (cote === 'G' && (pos === 'gauche' || pos === 'droite')) pos = pos === 'gauche' ? 'droite' : 'gauche';
+    const [tx, ty, ancre] = { droite: [x + 13, y, 'start'], gauche: [x - 13, y, 'end'], dessus: [x, y - 14, 'middle'], dessous: [x, y + 16, 'middle'] }[pos];
     return `<g data-p="${p.code}"><circle cx="${x}" cy="${y}" r="16" fill="transparent"/>`
       + `<circle cx="${x}" cy="${y}" r="${on ? 9 : 6}" fill="${on ? POINT.couleurActif : POINT.couleur}" stroke="var(--card)" stroke-width="2"/>`
-      + `<text class="zl point-nom ${on ? 'on' : ''}" x="${x + (aDroite ? -13 : 13)}" y="${y}" text-anchor="${aDroite ? 'end' : 'start'}" dominant-baseline="middle">${p.code}</text></g>`;
+      + `<text class="zl point-nom ${on ? 'on' : ''}" x="${tx}" y="${ty}" text-anchor="${ancre}" dominant-baseline="middle">${p.code}</text></g>`;
   }).join('');
 }
 
@@ -100,7 +104,7 @@ export function pointsSvg(liste, cote, actif) {
 export function dessus(cote, options = {}) {
   const ongles = ONGLES.map(([cx, cy, rx, ry]) => `<ellipse class="repere" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`).join('');
   const reperes = REPERES_DESSUS.map(d => `<path class="repere pointille" d="${d}"/>`).join('');
-  return `<figure><svg viewBox="0 0 200 470" role="img" aria-label="${T.pied.dessus}">${miroir(cote)}<path class="foot" d="${CONTOUR_DESSUS}"/>${ongles}${reperes}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || T.pied.dessus}</figcaption></figure>`;
+  return `<figure><svg viewBox="0 0 200 470" role="img" aria-label="${T.pied.dessus}">${miroir(cote)}<path class="foot" d="${DESSUS_CORPS}"/>${ORTEILS.map(o => `<path class="foot" d="${o}"/>`).join('')}${ongles}${reperes}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || T.pied.dessus}</figcaption></figure>`;
 }
 
 /* ---------- Légendes ---------- */

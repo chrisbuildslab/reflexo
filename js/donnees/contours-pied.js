@@ -15,14 +15,16 @@ export const CONTOUR_PLANTE = [SEMELLE, ...ORTEILS].join(' ');
 // Ombre légère de la voûte plantaire (bord intérieur).
 export const VOUTE = 'M30 150 C34 200 46 240 50 290';
 
-// Dessus du pied, avec la cheville et les malléoles dans le contour (option C).
-export const CONTOUR_DESSUS = 'M64 468 L62 410 C54 400 44 386 46 364 C48 344 56 326 50 292 C38 232 20 165 24 100 C22 60 30 18 52 16 C74 14 80 45 78 80 C80 60 84 30 98 28 C112 26 114 55 112 82 C114 62 118 42 130 41 C142 40 143 66 140 88 C143 70 147 56 157 56 C167 56 168 78 165 98 C168 84 172 76 180 77 C190 78 191 98 186 116 C188 175 178 236 164 292 C158 322 162 348 168 370 C172 392 160 408 146 414 L144 468';
+// Dessus du pied : mêmes orteils que la plante, corps du pied jusqu'à la cheville (malléoles dans le contour).
+// Contour ouvert en bas (la jambe continue).
+export const DESSUS_CORPS = 'M64 468 L62 410 C54 400 44 386 46 364 C50 344 52 320 46 290 C34 240 18 190 20 150 C24 122 40 112 60 118 C92 120 128 108 150 106 C164 104 178 108 184 122 C190 150 186 200 176 240 C168 270 160 300 162 330 C164 350 172 372 168 390 C164 404 156 410 146 414 L144 468';
+export const CONTOUR_DESSUS = [DESSUS_CORPS, ...ORTEILS].join(' ');
 
 // Repères en pointillé sur le dessus (tendons extenseurs).
 export const REPERES_DESSUS = [
-  'M100 400 C98 330 92 250 84 110',
-  'M112 380 C120 300 130 220 150 120',
+  'M100 400 C98 330 92 250 88 122',
+  'M112 380 C120 300 132 220 152 120',
 ];
 
-// Ongles visibles sur le dessus : [cx, cy, rx, ry].
-export const ONGLES = [[52, 30, 11, 8], [98, 38, 6, 5], [130, 50, 5, 4], [157, 64, 4, 4], [180, 85, 4, 3]];
+// Ongles, près du bout de chaque orteil : [cx, cy, rx, ry].
+export const ONGLES = [[50, 38, 12, 9], [100, 46, 6, 6], [131, 59, 5, 5], [157, 74, 4, 4], [178, 94, 4, 3]];

@@ -4,7 +4,7 @@ import { T } from '../textes/index.js';
 import { SENSIBILITE } from '../config.js';
 import { MODELES_NOTES } from '../donnees/cabinet.js';
 import { POINTS, pointParCode } from '../donnees/meridiens.js';
-import { store, enregistrer, client, seance } from '../outils/stockage.js';
+import { store, enregistrer, client, seance, seancesDe } from '../outils/stockage.js';
 import { $, $$, app, allerA, boutonConfirme } from '../outils/dom.js';
 import { esc } from '../outils/texte.js';
 import { aujourdhui, dateLongue } from '../outils/dates.js';
@@ -24,6 +24,9 @@ export function afficherSeance(id) {
   if (!s) { allerA('clients'); return; }
   const c = client(s.clientId);
   const cur = structuredClone(s);
+  // Séance précédente du même client, pour le rappel en pointillé.
+  const precedente = seancesDe(c.id).filter(x => x.id !== cur.id && x.date <= cur.date).pop();
+  const rappel = precedente ? precedente.zones : null;
 
   app().innerHTML = `
     <a class="back" href="#client-${c.id}">${icone('retour')}${esc(c.nom)}</a>
@@ -38,6 +41,7 @@ export function afficherSeance(id) {
     <p class="mut" style="margin:-4px 0 10px">${S.carteAide}</p>
     <div class="pieds-fond"><div id="fm"></div>${aideLoupe()}</div>
     <div id="zinfo" aria-live="polite"></div>${legendeSensibilite()}
+    ${precedente ? `<p class="mut" style="text-align:center;margin:6px 0 0">${S.rappel(dateLongue(precedente.date))}</p>` : ''}
     <div id="zl" style="margin-top:12px"></div>
 
     <h2 class="section">${S.points}</h2>
@@ -56,7 +60,7 @@ export function afficherSeance(id) {
   // Carte plantaire
   const decrire = k => nomZone(k) + ' : ' + niveaux[cur.zones[k] || 0].toLowerCase();
   const dessinerCarte = () => {
-    $('fm').innerHTML = deuxPieds(cur.zones, { interactif: true });
+    $('fm').innerHTML = deuxPieds(cur.zones, { interactif: true, rappel });
     const cles = Object.keys(cur.zones).filter(k => cur.zones[k] > 0).sort((a, b) => cur.zones[b] - cur.zones[a]);
     $('zl').innerHTML = cles.length ? `<h3 style="margin-bottom:8px">${T.client.zonesNotees}</h3>` + cles.map(k => {
       const n = cur.zones[k];
@@ -65,7 +69,7 @@ export function afficherSeance(id) {
   };
   dessinerCarte();
   activerLoupe($('fm'), {
-    dessiner: cote => plante(cote, cur.zones),
+    dessiner: cote => plante(cote, cur.zones, { rappel }),
     surZone: k => {
       const n = ((cur.zones[k] || 0) + 1) % 4;
       if (n) cur.zones[k] = n; else delete cur.zones[k];
