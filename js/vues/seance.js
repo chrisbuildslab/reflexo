@@ -64,18 +64,21 @@ export function afficherSeance(id) {
     const cles = Object.keys(cur.zones).filter(k => cur.zones[k] > 0).sort((a, b) => cur.zones[b] - cur.zones[a]);
     $('zl').innerHTML = cles.length ? `<h3 style="margin-bottom:8px">${T.client.zonesNotees}</h3>` + cles.map(k => {
       const n = cur.zones[k];
-      return `<span class="chip" style="background:${SENSIBILITE.couleurs[n]};color:${n === 1 ? '#5a1630' : '#fff'}">${esc(nomZone(k))} · ${niveaux[n].toLowerCase()}</span>`;
-    }).join('') : '';
+      return `<button class="chip" data-zn="${k}" style="background:${SENSIBILITE.couleurs[n]};color:${n === 1 ? '#5a1630' : '#fff'}" aria-label="${esc(nomZone(k))} : ${niveaux[n].toLowerCase()}, toucher pour changer">${esc(nomZone(k))} · ${niveaux[n].toLowerCase()}</button>`;
+    }).join('') + `<p class="mut" style="margin:2px 0 0">${S.pastillesAide}</p>` : '';
+    $$('[data-zn]').forEach(b => b.onclick = () => changerZone(b.dataset.zn));
   };
+  // Toucher une zone (sur le pied ou sa pastille) : légère → modérée → forte → effacée.
+  function changerZone(k) {
+    const n = ((cur.zones[k] || 0) + 1) % 4;
+    if (n) cur.zones[k] = n; else delete cur.zones[k];
+    dessinerCarte();
+    $('zinfo').textContent = decrire(k);
+  }
   dessinerCarte();
   activerLoupe($('fm'), {
     dessiner: cote => plante(cote, cur.zones, { rappel }),
-    surZone: k => {
-      const n = ((cur.zones[k] || 0) + 1) % 4;
-      if (n) cur.zones[k] = n; else delete cur.zones[k];
-      dessinerCarte();
-      $('zinfo').textContent = decrire(k);
-    },
+    surZone: k => changerZone(k),
     info: decrire,
   });
   $('fm').addEventListener('mouseover', e => { const k = e.target.dataset?.z; if (k) $('zinfo').textContent = decrire(k); });

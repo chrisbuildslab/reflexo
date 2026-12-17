@@ -121,6 +121,7 @@ export const T = {
     carte: 'Carte plantaire',
     carteAide: 'Touchez une zone pour noter sa sensibilité : chaque toucher augmente l’intensité, le quatrième l’efface.',
     rappel: d => `Contour pointillé : zones sensibles lors de la séance du ${d}.`,
+    pastillesAide: 'Touchez une pastille pour changer sa sensibilité ; après « forte », la zone est effacée.',
     points: 'Points travaillés',
     ajouterPoint: 'Ajouter un point, ex. ST36 ou Zusanli',
     aucunPoint: 'Aucun point.',

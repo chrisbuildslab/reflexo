@@ -24,7 +24,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 ## Fonctionnalités en place
 
 1. **Clients** : liste, recherche, fiche (coordonnées, motif, antécédents, traitements), contre-indications (alerte en séance). Pas de case de consentement (retirée à la demande de l'utilisateur). Export JSON (copie), réinitialisation de la démo.
-2. **Séance** : carte plantaire cliquable (4 niveaux : aucune / légère / modérée / forte), points MTC travaillés, notes en 4 rubriques avec mots-modèles.
+2. **Séance** : carte plantaire cliquable (4 niveaux : aucune / légère / modérée / forte) ; les **pastilles des zones notées** changent aussi la sensibilité au toucher (même cycle, effacée après « forte ») ; points MTC travaillés, notes en 4 rubriques avec mots-modèles.
 3. **Suivi** (fiche client) : bloc *Dernière séance* (zones sensibles + tendance Mieux / Stable / Plus sensible / Nouvelle vs séance d'avant, chiffres mieux / nouvelles / disparues) et tableau *Suivi zone par zone* (une case par séance, 8 dernières ; toucher une ligne → zone allumée sur le pied + parcours). Les barres de comptage et la comparaison A/B ont été retirées.
    - En séance : **rappel** en contour pointillé rose des zones sensibles de la séance précédente (si pas encore notées).
 4. **Carte du pied** (onglet) : deux modes séparés (choix de l'utilisateur) :
