@@ -4,11 +4,12 @@ import { T } from '../textes/index.js';
 import { SENSIBILITE } from '../config.js';
 import { MODELES_NOTES } from '../donnees/cabinet.js';
 import { POINTS, pointParCode } from '../donnees/meridiens.js';
+import { POINTS_PIED } from '../donnees/points-pied.js';
 import { store, enregistrer, client, seance, seancesDe } from '../outils/stockage.js';
 import { $, $$, app, allerA, boutonConfirme } from '../outils/dom.js';
 import { esc } from '../outils/texte.js';
 import { aujourdhui, dateLongue } from '../outils/dates.js';
-import { deuxPieds, plante, nomZone, legendeSensibilite } from '../composants/pied.js';
+import { deuxPieds, plante, dessus, pointsSvg, nomZone, legendeSensibilite } from '../composants/pied.js';
 import { activerLoupe, aideLoupe } from '../composants/loupe.js';
 import { icone } from '../composants/icones.js';
 
@@ -45,8 +46,10 @@ export function afficherSeance(id) {
     <div id="zl" style="margin-top:12px"></div>
 
     <h2 class="section">${S.points}</h2>
-    <input id="pin" list="pl" placeholder="${S.ajouterPoint}" aria-label="${S.ajouterPoint}">
-    <datalist id="pl">${POINTS.map(p => `<option value="${p.code} ${p.nom} – ${esc(p.meridien.nom)}">`).join('')}</datalist>
+    <p class="mut" style="margin:-4px 0 10px">${S.pointsAide}</p>
+    <div class="pieds-fond" id="pm"></div>
+    <div class="recherche" style="margin-top:12px">${icone('chercher')}<input id="pin" type="search" autocomplete="off" placeholder="${S.ajouterPoint}" aria-label="${S.ajouterPoint}"></div>
+    <div id="psug" class="lignes" style="margin-top:8px"></div>
     <div id="pc" style="margin-top:10px"></div>
 
     <h2 class="section">${S.notes}</h2>
@@ -83,23 +86,39 @@ export function afficherSeance(id) {
   });
   $('fm').addEventListener('mouseover', e => { const k = e.target.dataset?.z; if (k) $('zinfo').textContent = decrire(k); });
 
-  // Points travaillés
+  // Points travaillés : carte du pied (toucher = cocher / décocher), recherche, pastilles.
+  const basculerPoint = code => {
+    cur.points = cur.points.includes(code) ? cur.points.filter(x => x !== code) : [...cur.points, code];
+    dessinerPoints();
+  };
   const dessinerPoints = () => {
+    const vue = v => pointsSvg(POINTS_PIED.filter(x => x.vue === v), 'D', cur.points);
+    $('pm').innerHTML = `<div class="feet">${dessus('D', { pardessus: vue('dessus') })}${plante('D', {}, { sansZones: true, pardessus: vue('plante'), legende: T.pied.plante })}</div>`;
     $('pc').innerHTML = cur.points.map(code => {
       const p = pointParCode(code);
       return `<button class="chip on" data-rp="${code}" aria-label="${S.retirer} ${code}">${code}${p ? ' ' + p.nom : ''} ${icone('fermer', 'ico petite')}</button>`;
     }).join('') || `<span class="mut">${S.aucunPoint}</span>`;
-    $$('[data-rp]').forEach(b => b.onclick = () => { cur.points = cur.points.filter(x => x !== b.dataset.rp); dessinerPoints(); });
+    $$('[data-rp]').forEach(b => b.onclick = () => basculerPoint(b.dataset.rp));
+    $$('#pm [data-p]').forEach(g => g.onclick = () => basculerPoint(g.dataset.p));
   };
   dessinerPoints();
+
+  // Recherche : suggestions maison (la liste déroulante du navigateur ne marche pas partout, ex. iPhone).
   const pin = $('pin');
-  pin.onchange = () => {
-    const v = pin.value.trim().toLowerCase();
-    const p = POINTS.find(p => v.startsWith(p.code.toLowerCase() + ' ') || v === p.code.toLowerCase() || v === p.nom.toLowerCase());
-    if (p && !cur.points.includes(p.code)) cur.points.push(p.code);
-    pin.value = '';
-    dessinerPoints();
+  const suggerer = () => {
+    const q = pin.value.trim().toLowerCase();
+    const trouves = q ? POINTS.filter(p => `${p.code} ${p.nom} ${p.meridien.nom} ${p.meridien.abreviation}`.toLowerCase().includes(q)).slice(0, 8) : [];
+    $('psug').innerHTML = trouves.map(p => `<button class="ligne" data-sug="${p.code}" style="min-height:48px;padding:8px 12px">
+      <span class="corps"><span class="titre">${p.code} ${p.nom}</span> <span class="sous">· ${esc(p.meridien.nom)}</span></span>
+      ${cur.points.includes(p.code) ? `<span class="tendance mieux">${S.dejaAjoute}</span>` : icone('plus')}</button>`).join('')
+      || (q ? `<p class="mut" style="margin:0">${S.aucunTrouve}</p>` : '');
+    $$('[data-sug]').forEach(b => b.onclick = () => {
+      if (!cur.points.includes(b.dataset.sug)) basculerPoint(b.dataset.sug);
+      pin.value = ''; suggerer(); pin.focus();
+    });
   };
+  pin.addEventListener('input', suggerer);
+  pin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('psug').querySelector('[data-sug]')?.click(); } });
 
   // Notes : les mots proposés s'ajoutent ou se retirent ; en jaune quand ils sont dans le texte.
   const marquer = k => {

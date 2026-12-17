@@ -90,9 +90,10 @@ export const deuxPieds = (niveaux, options = {}) =>
   `<div class="feet ${options.interactif ? 'int' : ''} ${options.petit ? 'sm' : ''}">${plante('G', niveaux, options)}${plante('D', niveaux, options)}</div>`;
 
 // Points MTC (liste de js/donnees/points-pied.js), en coordonnées d'écran.
+// actif : un code, ou une liste de codes (plusieurs points cochés).
 export function pointsSvg(liste, cote, actif) {
   return liste.map(p => {
-    const on = p.code === actif, x = cote === 'G' ? 200 - p.x : p.x, y = p.y;
+    const on = Array.isArray(actif) ? actif.includes(p.code) : p.code === actif, x = cote === 'G' ? 200 - p.x : p.x, y = p.y;
     let pos = p.etiquette || (x > 150 ? 'gauche' : 'droite');
     if (cote === 'G' && (pos === 'gauche' || pos === 'droite')) pos = pos === 'gauche' ? 'droite' : 'gauche';
     const [tx, ty, ancre] = { droite: [x + 13, y, 'start'], gauche: [x - 13, y, 'end'], dessus: [x, y - 14, 'middle'], dessous: [x, y + 16, 'middle'] }[pos];
