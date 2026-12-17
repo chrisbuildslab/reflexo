@@ -39,7 +39,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 - Interface **style C « clair et graphique »** (choisi le 2026-12-16) : fond blanc (noir en mode sombre), grands titres gras, blocs gris arrondis, **tuiles de couleur** (corail `#ff6b4a`, nuit `#1f2a44`, jaune `#ffd84d`, menthe `#7ad3b0`), police système (San Francisco sur iPhone), sélecteurs à segments façon iOS, **onglets en bas** sur téléphone (en haut à partir de 900 px), icônes SVG maison (`js/composants/icones.js`).
 - **Accueil** : « Bonjour » + date (**pas de prénom**, choix de l'utilisateur), tuiles Nouvelle séance / Carte / Atlas / Révision, méridien de l'heure, clients récents. Pas d'agenda : on affiche la dernière séance.
-- Zones du pied : style **« plein »** (zones grises pleines, nom au toucher). Autres styles disponibles via `CONFIG.styleCarte` : `'B'` trait fin avec noms, `'C'` couleurs par système.
+- Zones du pied : style **« plein »** (zones pleines **bleu ardoise** `#d4dcea` / sombre `#34405a`, lignes `#aab6cc`, nom au toucher ; choisi le 2026-12-17 car le gris se confondait avec le fond). Autres styles disponibles via `CONFIG.styleCarte` : `'B'` trait fin avec noms, `'C'` couleurs par système.
 - Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`).
 - Notes de séance : les mots proposés se cochent/décochent (pastille jaune quand le mot est dans le texte).
 - Convention des vues plantaires : pied gauche à gauche, gros orteils vers l'intérieur.
