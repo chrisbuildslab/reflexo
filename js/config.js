@@ -23,4 +23,5 @@ export const SENSIBILITE = {
 };
 
 // Couleurs des points MTC sur les dessins.
-export const POINT = { couleur: '#D4537E', couleurActif: '#72243E' };
+// Repos : bleu ardoise discret ; actif (sélectionné ou travaillé) : rose, comme la sensibilité.
+export const POINT = { couleur: 'var(--point-repos)', couleurActif: '#D4537E' };

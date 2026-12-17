@@ -93,7 +93,9 @@ export function afficherSeance(id) {
   };
   const dessinerPoints = () => {
     const vue = v => pointsSvg(POINTS_PIED.filter(x => x.vue === v), 'D', cur.points);
-    $('pm').innerHTML = `<div class="feet">${dessus('D', { pardessus: vue('dessus') })}${plante('D', {}, { sansZones: true, pardessus: vue('plante'), legende: T.pied.plante })}</div>`;
+    const horsPied = cur.points.filter(code => !POINTS_PIED.some(x => x.code === code));
+    $('pm').innerHTML = `<div class="feet">${dessus('D', { pardessus: vue('dessus') })}${plante('D', {}, { sansZones: true, pardessus: vue('plante'), legende: T.pied.plante })}</div>`
+      + (horsPied.length ? `<p style="margin:10px 4px 0;font-size:14px"><strong>${S.horsPied}</strong> ${horsPied.map(code => { const p = pointParCode(code); return `${code}${p ? ' ' + p.nom : ''}`; }).join(', ')}</p>` : '');
     $('pc').innerHTML = cur.points.map(code => {
       const p = pointParCode(code);
       return `<button class="chip on" data-rp="${code}" aria-label="${S.retirer} ${code}">${code}${p ? ' ' + p.nom : ''} ${icone('fermer', 'ico petite')}</button>`;

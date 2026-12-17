@@ -126,6 +126,7 @@ export const T = {
     ajouterPoint: 'Chercher un point : ST36, Zusanli, Estomac…',
     pointsAide: 'Touchez un point du pied pour le cocher ; cherchez les autres points ci-dessous.',
     dejaAjoute: 'Ajouté',
+    horsPied: 'Autres points travaillés (hors pied) :',
     aucunTrouve: 'Aucun point trouvé.',
     aucunPoint: 'Aucun point.',
     retirer: 'Retirer',

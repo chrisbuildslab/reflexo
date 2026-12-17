@@ -46,7 +46,8 @@ body { padding-bottom: calc(var(--hauteur-onglets) + var(--sur-bas)); }
 .rappel[data-z] { stroke: #D4537E; stroke-width: 2; stroke-dasharray: 4 3; }
 .trait.hl { stroke: var(--nuit) !important; }
 [data-p] { cursor: pointer; }
-.point-nom { fill: var(--ink); font-weight: 600; }
+.point-nom { fill: var(--mut); font-weight: 500; }
+.point-nom.on { fill: var(--ink); font-weight: 700; }
 
 /* ---------- Légendes ---------- */
 .legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; font-size: 13px; color: var(--mut); margin-top: 10px; }
