@@ -1,16 +1,14 @@
 // Application data (clients and sessions), kept ENCRYPTED in the browser.
 //
-// Data shape (once decrypted), schema version 2:
-//   schema   : 2
+// Data shape (once decrypted):
 //   clients  : [{ id, name, birthDate, phone, email, reason, history, treatments, contraindications: [id] }]
 //   sessions : [{ id, clientId, date, reason, zones: { 'R:liver': 1..3 }, points: ['ST36'],
 //                 notes: { before, observations, reactions, advice } }]
 //   settings : { autoBackup: bool, backupKey: text }   (so the worker's secret code is encrypted too)
-// Older formats are converted by js/utils/migrate.js.
 //
 // Life cycle:
 //   storageState()        'new' (no password yet) or 'locked'
-//   createPassword(pw)    first launch: encrypts the existing data (old unencrypted format, or demo)
+//   createPassword(pw)    first launch: encrypts the demo data
 //   unlock(pw)            decrypts; throws if the password is wrong
 //   lock()                forgets the data and the key (they stay encrypted on the device)
 //   save()                re-encrypts and writes (in the background, in call order)
@@ -18,10 +16,8 @@
 import { CONFIG } from '../config.js';
 import { demoData } from '../data/demo.js';
 import { newKey, encrypt, decryptWithPassword } from './crypto.js';
-import { migrate } from './migrate.js';
 
 const KEY = CONFIG.storageKey;
-const LEGACY_KEYS = [CONFIG.legacyEncryptedKey, CONFIG.legacyPlainKey];
 
 export const store = { db: null, draft: null, key: null };
 
@@ -29,17 +25,16 @@ const read = k => { try { return localStorage.getItem(k); } catch (e) { return n
 const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 const remove = k => { try { localStorage.removeItem(k); } catch (e) { /* ignored */ } };
 
-// Current format, with every expected field present.
-const normalize = raw => {
-  const db = migrate(raw);
+// Every expected field present.
+const normalize = db => {
   db.clients = db.clients || [];
   db.sessions = db.sessions || [];
   db.settings = { autoBackup: true, backupKey: '', ...(db.settings || {}) };
   return db;
 };
 
-// Encrypted data on this device (current key, or the one used before the code was translated).
-export const localPacket = () => read(KEY) ?? read(CONFIG.legacyEncryptedKey);
+// Encrypted data on this device.
+export const localPacket = () => read(KEY);
 export const storageState = () => (localPacket() ? 'locked' : 'new');
 export const isUnlocked = () => !!(store.db && store.key);
 
@@ -57,7 +52,6 @@ function writeData() {
   queue = queue.then(async () => {
     const packet = await encrypt(snapshot, key);
     if (!write(KEY, packet)) return;
-    LEGACY_KEYS.forEach(remove);   // the copy under the old name is no longer needed
     listeners.forEach(f => { try { f(packet); } catch (e) { /* ignored */ } });
   }).catch(() => { /* an error does not block the following writes */ });
   return queue;
@@ -73,18 +67,15 @@ export const saveFinished = () => queue;
 /* ---------- Password ---------- */
 
 export async function createPassword(password) {
-  let db = null;
-  try { db = JSON.parse(read(CONFIG.legacyPlainKey)); } catch (e) { /* nothing */ }
-  store.db = normalize(db && db.clients ? db : demoData());
+  store.db = normalize(demoData());
   store.key = await newKey(password);
-  await writeData();   // also removes the old unencrypted copy once the encrypted one is written
+  await writeData();
 }
 
 export async function unlock(password) {
   const { object, key, salt } = await decryptWithPassword(localPacket(), password);
   store.db = normalize(object);
   store.key = { key, salt };
-  if (object.schema !== store.db.schema || read(CONFIG.legacyEncryptedKey)) await writeData();   // store converted data at once
 }
 
 export function lock() {
@@ -118,7 +109,7 @@ export async function resetToDemo() {
 // Forgotten password: erase everything on this device (backups stay where they are).
 export function eraseAll() {
   lock();
-  [KEY, ...LEGACY_KEYS].forEach(remove);
+  remove(KEY);
 }
 
 /* ---------- Reading ---------- */

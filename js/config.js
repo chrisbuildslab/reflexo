@@ -6,10 +6,8 @@ export const CONFIG = {
   //   'outline' = thin outline, dotted zones, names of the large zones written
   //   'system'  = zones coloured by body system
   mapStyle: 'filled',
-  // Browser storage keys. Do not change: existing data would be lost.
-  storageKey: 'reflexo-data',                    // encrypted data (current)
-  legacyEncryptedKey: 'carnet-soins-v2',         // encrypted data, before the code was translated (moved on next save)
-  legacyPlainKey: 'carnet-soins-v1',             // old unencrypted format (migrated, then deleted, when the password is created)
+  // Browser storage key of the encrypted data. Do not change: existing data would be lost.
+  storageKey: 'reflexo-data',
   // Security
   lockMinutes: 5,                                // automatic lock after this long without use
   minPasswordLength: 12,                         // minimum length of a NEW password (existing ones stay valid)

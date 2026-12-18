@@ -32,14 +32,12 @@ async function sameKey(received, expected) {
   return diff === 0;
 }
 
-// An encrypted packet from the app — nothing else is accepted:
-//   version 2: { v: 2, salt, iv, data, … }   version 1 (older app): { v: 1, sel, iv, donnees, … }
+// An encrypted packet from the app { v: 1, salt, iv, data, … } — nothing else is accepted.
 function isEncryptedPacket(text) {
   try {
     const p = JSON.parse(text);
     const str = x => typeof x === 'string';
-    if (!p || !str(p.iv)) return false;
-    return (p.v === 2 && str(p.salt) && str(p.data)) || (p.v === 1 && str(p.sel) && str(p.donnees));
+    return !!p && p.v === 1 && str(p.salt) && str(p.iv) && str(p.data);
   } catch (e) { return false; }
 }
 

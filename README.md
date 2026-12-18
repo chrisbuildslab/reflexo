@@ -36,7 +36,7 @@ python3 -m http.server 8000
 | Style de carte (`mapStyle` : `filled`, `outline`, `system`), couleurs de sensibilité | `js/config.js` |
 | Messages de sauvegarde, verrouillage | `js/i18n/fr.js` (sections `lock`, `backup`) |
 | Durée avant verrouillage, longueur du mot de passe | `js/config.js` |
-| Format des données, conversion des anciennes données | `js/utils/storage.js`, `js/utils/migrate.js` |
+| Format des données | `js/utils/storage.js` |
 | API de sauvegarde | `worker/index.js`, `wrangler.jsonc` |
 | Ajouter un onglet | `js/app.js` + une vue dans `js/views/` + une icône dans `js/components/icons.js` |
 | Couleurs des tuiles | `css/theme.css` (`--coral`, `--night`, `--yellow`, `--mint`) |
@@ -50,7 +50,7 @@ js/app.js           onglets, navigation, verrouillage automatique
 js/config.js        réglages
 js/i18n/            textes de l'interface (français)
 js/data/            contenus : zones et contours du pied, méridiens, points, listes du cabinet, démo
-js/utils/           dates, texte, formes SVG, stockage chiffré, chiffrement, conversion des anciennes données, sauvegarde, raccourcis DOM, hasard
+js/utils/           dates, texte, formes SVG, stockage chiffré, chiffrement, sauvegarde, raccourcis DOM, hasard
 js/components/      dessins réutilisables : pied, horloge, loupe, icônes
 js/views/           un fichier par écran
 worker/             worker Cloudflare (API de sauvegarde)

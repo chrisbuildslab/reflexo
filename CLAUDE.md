@@ -10,7 +10,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 - HTML + CSS + modules JavaScript, **sans dépendance ni build**. Voir `README.md` (« Où modifier quoi »).
 - **En ligne : https://reflexo.chrisbuildslab.workers.dev/** (worker Cloudflare « reflexo », fichiers du site servis en « static assets »).
-- Données **chiffrées** dans le navigateur (`localStorage`, clé `reflexo-data` ; avant le 2026-12-18 : `carnet-soins-v2`, déplacée automatiquement), sauvegardes chiffrées vers le bucket R2 « reflexo » ou en fichier. Démo : clients fictifs.
+- Données **chiffrées** dans le navigateur (`localStorage`, clé `reflexo-data`), sauvegardes chiffrées vers le bucket R2 « reflexo » ou en fichier. Démo : clients fictifs.
 - Version publiée aussi comme artefact Claude : https://claude.ai/artifact/T6939UoSftRozz5L3fVBxp
 - Langue de l'interface et des échanges : **français**.
 
@@ -59,9 +59,9 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 ## Sécurité des données (2026-12-18)
 
-- **Chiffrement** `js/utils/crypto.js` : PBKDF2-SHA-256 (600 000 tours, sel 16 octets) → AES-GCM 256, IV aléatoire 12 octets à chaque écriture. Clé non extractible, uniquement en mémoire pendant que l'app est déverrouillée. Format de paquet `{ v: 2, algo, iter, salt, iv, data }` (stockage local, R2 et fichiers) ; les paquets `v: 1` (`sel`, `donnees`) restent lisibles (app et worker).
-- **Stockage** `js/utils/storage.js` : `storageState`, `createPassword` (migre l'ancien format en clair `carnet-soins-v1` puis l'efface), `unlock`, `lock`, `save` (file d'attente, rechiffre à chaque appel), `changePassword`, `replaceData`, `resetToDemo`, `eraseAll`. `db.settings = { autoBackup, backupKey }` (le code de sauvegarde est chiffré avec le reste).
-- **Format des données (schéma 2, 2026-12-18)** : `{ schema: 2, clients: [{ id, name, birthDate, phone, email, reason, history, treatments, contraindications: [id] }], sessions: [{ id, clientId, date, reason, zones: { 'R:liver': 1..3 }, points, notes: { before, observations, reactions, advice } }], settings }`. **Conversion** `js/utils/migrate.js` : l'ancien format français (`seances`, `nom`, `ci` en texte, zones `'G:foie'`, `notes.avant/obs/conseils`, `reglages`) est converti à chaque chargement (déverrouillage, récupération en ligne ou fichier). Ses tables de correspondance sont figées. Testé : données locales, sauvegarde en ligne et fichier créés avec l'ancienne version s'ouvrent dans la nouvelle.
+- **Chiffrement** `js/utils/crypto.js` : PBKDF2-SHA-256 (600 000 tours, sel 16 octets) → AES-GCM 256, IV aléatoire 12 octets à chaque écriture. Clé non extractible, uniquement en mémoire pendant que l'app est déverrouillée. Format de paquet `{ v: 1, algo, iter, salt, iv, data }` (stockage local, R2 et fichiers).
+- **Stockage** `js/utils/storage.js` : `storageState`, `createPassword` (part des données de démo), `unlock`, `lock`, `save` (file d'attente, rechiffre à chaque appel), `changePassword`, `replaceData`, `resetToDemo`, `eraseAll`. `db.settings = { autoBackup, backupKey }` (le code de sauvegarde est chiffré avec le reste).
+- **Format des données** : `{ clients: [{ id, name, birthDate, phone, email, reason, history, treatments, contraindications: [id] }], sessions: [{ id, clientId, date, reason, zones: { 'R:liver': 1..3 }, points, notes: { before, observations, reactions, advice } }], settings }`. **Aucun code de compatibilité** (choix de l'utilisateur, 2026-12-18 : pas d'anciennes données). Si le format change un jour alors que des données réelles existent, prévoir une conversion.
 - **Verrouillage** `js/views/lock.js` : création du mot de passe (12 caractères min. pour un nouveau mot de passe ; les anciens restent valables) au premier lancement, déverrouillage, « mot de passe oublié » → tout effacer. Verrouillage auto après 5 min sans activité (`CONFIG.lockMinutes`), géré dans `js/app.js`.
 - **Sauvegarde** `js/utils/backup.js` + écran `js/views/backup.js` (route `#backup`, accès depuis Clients) : envoi auto 3 s après chaque modification si un code de sauvegarde est saisi, bouton manuel, récupération (demande le mot de passe de la sauvegarde), copie fichier (feuille de partage iOS → Fichiers / iCloud Drive, sinon téléchargement), changement de mot de passe, verrouiller, remplacer par la démo.
 - **Worker** `worker/index.js` + `wrangler.jsonc` + `.assetsignore` : `PUT`/`GET /api/backup` avec `Authorization: Bearer <BACKUP_KEY>` (comparaison en temps constant), limiteur Cloudflare `RATE_LIMITER` (20 appels / 60 s / IP, réponse 429 → message « patientez une minute »), n'accepte que des paquets chiffrés (≤ 20 Mo), écrit `backups/latest.json` + `backups/history/AAAA-MM-JJ.json`. Liaison R2 `BUCKET` → bucket `reflexo` (privé). Secret `BACKUP_KEY` à créer dans Cloudflare, jamais dans le dépôt.
@@ -89,7 +89,7 @@ js/data/
   practice.js           CONTRAINDICATIONS [{ id, label }], contraindicationLabel, NOTE_TEMPLATES
   demo.js               demoData()
 js/utils/               shapes.js (rect/ellipse/circle/line/path), dates.js, text.js (esc, plural, newId), random.js,
-                        dom.js, storage.js, crypto.js, migrate.js (anciennes données), backup.js
+                        dom.js, storage.js, crypto.js, backup.js
 js/components/          foot.js (sole, bothFeet, topView, pointsSvg, sensitivityLegend, zoneName, zoneAt…),
                         clock.js (horloge des méridiens), magnifier.js (loupe), icons.js (icon(name))
 js/views/               home, clients, client, session, new-session, map, atlas, quiz, lock, backup — chacune exporte showX()
@@ -102,12 +102,11 @@ assets/                 icônes de l'app, CREDITS.md (licences)
 Conventions :
 - Repère des dessins du pied : 200 × 470, **pied droit, bord intérieur à gauche** ; le pied gauche est un miroir.
 - **Code entièrement en anglais** (identifiants, commentaires, classes CSS, clés des textes) ; textes affichés et contenus (noms des zones, localisations) en français.
-- Clé de zone dans les séances : `'L:liver'`, `'R:solar-plexus'` → **ne jamais renommer un `id` de zone** sans ajouter une conversion dans `migrate.js`.
+- Clé de zone dans les séances : `'L:liver'`, `'R:solar-plexus'` → **ne jamais renommer un `id` de zone** (données existantes).
 - Contre-indications : on enregistre l'`id` ; le `label` peut changer librement. Ne jamais changer un `id`.
-- Changement du format des données → augmenter `SCHEMA_VERSION` et ajouter l'étape de conversion dans `migrate.js`.
 - Toute donnée saisie passe par `esc()` avant d'être insérée en HTML.
 - Routes : `#home` (défaut ; une adresse inconnue, dont les anciennes en français, ouvre l'accueil), `#clients`, `#client-ID`, `#session-ID`, `#new-session`, `#backup`, `#map`, `#atlas`, `#quiz`.
-- Tester : `python3 -m http.server` (la sauvegarde en ligne ne répond pas en local) ; tests Playwright : création du mot de passe, verrouillage, mauvais mot de passe, sauvegarde/récupération avec un faux serveur, export/import, verrouillage auto, conversion des données de l'ancienne version, puis chaque écran (téléphone clair/sombre, ordinateur).
+- Tester : `python3 -m http.server` (la sauvegarde en ligne ne répond pas en local) ; tests Playwright : création du mot de passe, verrouillage, mauvais mot de passe, sauvegarde/récupération avec un faux serveur, export/import, verrouillage auto, puis chaque écran (téléphone clair/sombre, ordinateur).
 
 ## Publication
 
@@ -135,7 +134,7 @@ Conventions :
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
 - 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher. Fiche : nouveau **suivi** (dernière séance + tableau zone par zone), rappel en séance. Dessus du pied redessiné comme la plante.
 - 2026-12-18 : **chiffrement des données** (mot de passe, verrouillage auto), **sauvegarde** en ligne (R2 via le worker) et sur fichier (iCloud Drive) ; messages en langage courant ; dossiers/fichiers du code renommés en anglais. Worker relié au dépôt GitHub.
-- 2026-12-18 (soir) : limite de 20 essais par minute sur la sauvegarde, mots de passe de 12 caractères, alertes SonarQube corrigées. **Code traduit en anglais** (identifiants, commentaires, classes CSS, routes, format des données) avec conversion automatique des anciennes données et sauvegardes (option 1 choisie par l'utilisateur).
+- 2026-12-18 (soir) : limite de 20 essais par minute sur la sauvegarde, mots de passe de 12 caractères, alertes SonarQube corrigées. **Code traduit en anglais** (identifiants, commentaires, classes CSS, routes, format des données) ; l'utilisateur n'ayant pas d'anciennes données, tout code de compatibilité a été retiré.
 
 ## Prochaines étapes possibles
 

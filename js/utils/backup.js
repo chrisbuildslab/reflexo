@@ -7,23 +7,16 @@ import { today } from './dates.js';
 
 // Date and result of the last backup (not sensitive).
 const STATUS_KEY = 'reflexo-backup-status';
-const LEGACY_STATUS_KEY = 'carnet-sauvegarde-statut';   // before the code was translated: { r2, fichier }
-
-const readJson = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 
 // { cloud, cloudError, cloudAttempt, file } — timestamps in ms, cloudError = error code.
 export function status() {
-  const current = readJson(STATUS_KEY);
-  if (current) return current;
-  const old = readJson(LEGACY_STATUS_KEY);
-  return old ? { cloud: old.r2 || 0, file: old.fichier || 0 } : {};
+  try { return JSON.parse(localStorage.getItem(STATUS_KEY)) || {}; } catch (e) { return {}; }
 }
 const statusListeners = [];
 export const onStatusChange = f => statusListeners.push(f);
 function setStatus(changes) {
   try {
     localStorage.setItem(STATUS_KEY, JSON.stringify({ ...status(), ...changes }));
-    localStorage.removeItem(LEGACY_STATUS_KEY);
   } catch (e) { /* ignored */ }
   statusListeners.forEach(f => f());
 }

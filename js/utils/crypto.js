@@ -4,8 +4,7 @@
 // - Authenticated AES-GCM 256-bit encryption, fresh random 12-byte IV every time.
 // - The key is never stored: it only exists in memory while the app is unlocked.
 //
-// Encrypted packet format (JSON text): { v: 2, algo, iter, salt, iv, data } — salt, iv, data in base64.
-// Version 1 packets (before the code was translated) used the field names sel and donnees; they are still read.
+// Encrypted packet format (JSON text): { v: 1, algo, iter, salt, iv, data } — salt, iv, data in base64.
 // The same format is used for local storage, R2 backups and exported files.
 
 const ITERATIONS = 600000;   // OWASP recommendation for PBKDF2-SHA-256
@@ -35,16 +34,14 @@ export async function newKey(password) {
 export async function encrypt(object, { key, salt }) {
   const iv = randomBytes(12);
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(object)));
-  return JSON.stringify({ v: 2, algo: ALGO, iter: ITERATIONS, salt: toB64(salt), iv: toB64(iv), data: toB64(data) });
+  return JSON.stringify({ v: 1, algo: ALGO, iter: ITERATIONS, salt: toB64(salt), iv: toB64(iv), data: toB64(data) });
 }
 
-// Reads a packet header (without decrypting it), in the current format. Returns null if it is not a valid packet.
+// Reads a packet header (without decrypting it). Returns null if it is not a valid packet.
 export function readPacket(text) {
   try {
     const p = JSON.parse(text);
-    if (p && p.v === 2 && p.salt && p.iv && p.data) return p;
-    if (p && p.v === 1 && p.sel && p.iv && p.donnees) return { ...p, salt: p.sel, data: p.donnees };   // version 1
-    return null;
+    return p && p.v === 1 && p.salt && p.iv && p.data ? p : null;
   } catch (e) { return null; }
 }
 

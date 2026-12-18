@@ -2,12 +2,10 @@
 
 import { daysAgo } from '../utils/dates.js';
 import { newId } from '../utils/text.js';
-import { SCHEMA_VERSION } from '../utils/migrate.js';
 
 export function demoData() {
   const claire = newId('c'), marc = newId('c');
   return {
-    schema: SCHEMA_VERSION,
     clients: [
       { id: claire, name: 'Claire Dumont', birthDate: '1984-03-12', phone: '079 000 00 00', email: 'claire@exemple.ch',
         reason: 'Stress, sommeil léger, digestion lente', history: 'Appendicectomie (2002)', treatments: 'Aucun',
