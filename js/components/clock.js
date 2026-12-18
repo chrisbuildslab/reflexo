@@ -1,7 +1,7 @@
 // Horloge circadienne des 12 méridiens principaux, colorés par élément.
 
-import { MERIDIENS, ELEMENTS } from '../donnees/meridiens.js';
-import { T } from '../textes/index.js';
+import { MERIDIENS, ELEMENTS } from '../data/meridians.js';
+import { T } from '../i18n/index.js';
 
 const C = 150, R_EXT = 140, R_INT = 62, R_TEXTE = 104, R_HEURES = 48;
 

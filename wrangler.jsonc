@@ -1,0 +1,17 @@
+// Configuration du worker Cloudflare « reflexo » (site + sauvegardes chiffrées vers R2).
+// Déploiement : `npx wrangler deploy` depuis ce dossier, ou automatiquement si le worker est relié au dépôt GitHub.
+// Secret à créer une fois (jamais dans ce fichier) : `npx wrangler secret put BACKUP_KEY`
+// ou dans le tableau de bord : Worker reflexo → Settings → Variables and Secrets → Add → type Secret.
+{
+  "name": "reflexo",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "reflexo" }
+  ]
+}

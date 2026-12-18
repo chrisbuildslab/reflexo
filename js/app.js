@@ -1,20 +1,28 @@
 // Point d'entrée : onglets et navigation entre les écrans.
 //
-// Pour ajouter un onglet : créer la vue dans js/vues/, ajouter une ligne dans ONGLETS
-// (nom dans js/textes/fr.js → nav, icône dans js/composants/icones.js).
+// Pour ajouter un onglet : créer la vue dans js/views/, ajouter une ligne dans ONGLETS
+// (nom dans js/i18n/fr.js → nav, icône dans js/components/icons.js).
 // Pour ajouter un écran sans onglet (ex. une fiche) : ajouter une ligne dans ECRANS.
+//
+// Au démarrage, l'écran de verrouillage s'affiche tant que les données ne sont pas déchiffrées,
+// puis à nouveau après CONFIG.verrouillageMinutes sans utilisation.
 
-import { T } from './textes/index.js';
-import { $, $$ } from './outils/dom.js';
-import { icone } from './composants/icones.js';
-import { afficherAccueil } from './vues/accueil.js';
-import { afficherClients } from './vues/clients.js';
-import { afficherClient } from './vues/client.js';
-import { afficherSeance } from './vues/seance.js';
-import { afficherNouvelleSeance } from './vues/nouvelle-seance.js';
-import { afficherCarte } from './vues/carte.js';
-import { afficherAtlas } from './vues/atlas.js';
-import { afficherRevision } from './vues/revision.js';
+import { T } from './i18n/index.js';
+import { CONFIG } from './config.js';
+import { estDeverrouille, verrouiller } from './utils/storage.js';
+import './utils/backup.js';   // active la sauvegarde automatique vers R2
+import { $, $$ } from './utils/dom.js';
+import { icone } from './components/icons.js';
+import { afficherAccueil } from './views/home.js';
+import { afficherClients } from './views/clients.js';
+import { afficherClient } from './views/client.js';
+import { afficherSeance } from './views/session.js';
+import { afficherNouvelleSeance } from './views/new-session.js';
+import { afficherCarte } from './views/map.js';
+import { afficherAtlas } from './views/atlas.js';
+import { afficherRevision } from './views/quiz.js';
+import { afficherVerrou } from './views/lock.js';
+import { afficherSauvegarde, brancherVerrouillage } from './views/backup.js';
 
 // Onglets visibles, dans l'ordre. id = adresse (#id).
 const ONGLETS = [
@@ -30,6 +38,7 @@ const ECRANS = [
   { prefixe: 'client-',  onglet: 'clients', afficher: afficherClient },
   { prefixe: 'seance-',  onglet: 'clients', afficher: afficherSeance },
   { prefixe: 'nouvelle', onglet: 'accueil', afficher: afficherNouvelleSeance },
+  { prefixe: 'sauvegarde', onglet: 'clients', afficher: afficherSauvegarde },
 ];
 
 function navigation() {
@@ -40,6 +49,7 @@ function navigation() {
 }
 
 function afficher() {
+  if (!estDeverrouille()) { afficherVerrou(afficher); return; }
   const hash = location.hash.slice(1) || ONGLETS[0].id;
   const ecran = ECRANS.find(e => hash.startsWith(e.prefixe));
   const onglet = ecran ? null : ONGLETS.find(o => o.id === hash) || ONGLETS[0];
@@ -52,6 +62,23 @@ function afficher() {
   else onglet.afficher();
   window.scrollTo(0, 0);
 }
+
+/* ---------- Verrouillage automatique ---------- */
+
+let derniereActivite = Date.now();
+function verrouillerMaintenant() {
+  document.querySelector('.loupe')?.remove();
+  document.body.style.overflow = '';
+  verrouiller();
+  afficher();
+}
+brancherVerrouillage(verrouillerMaintenant);
+['pointerdown', 'keydown', 'scroll'].forEach(ev => window.addEventListener(ev, () => { derniereActivite = Date.now(); }, { passive: true }));
+const verifierInactivite = () => {
+  if (estDeverrouille() && Date.now() - derniereActivite > CONFIG.verrouillageMinutes * 60000) verrouillerMaintenant();
+};
+setInterval(verifierInactivite, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) verifierInactivite(); });
 
 navigation();
 window.addEventListener('hashchange', afficher);

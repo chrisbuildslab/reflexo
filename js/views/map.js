@@ -1,14 +1,14 @@
 // Écran « Carte du pied » : deux modes séparés, zones réflexes ou points MTC.
 
-import { T } from '../textes/index.js';
-import { ELEMENTS, pointParCode } from '../donnees/meridiens.js';
-import { POINTS_PIED } from '../donnees/points-pied.js';
-import { store } from '../outils/stockage.js';
-import { $, $$, app, rechercheVive } from '../outils/dom.js';
-import { esc } from '../outils/texte.js';
-import { deuxPieds, plante, dessus, pointsSvg, toutesLesZones, nomZone, nomSysteme, zoneSous } from '../composants/pied.js';
-import { activerLoupe, aideLoupe } from '../composants/loupe.js';
-import { icone } from '../composants/icones.js';
+import { T } from '../i18n/index.js';
+import { ELEMENTS, pointParCode } from '../data/meridians.js';
+import { POINTS_PIED } from '../data/foot-points.js';
+import { store } from '../utils/storage.js';
+import { $, $$, app, rechercheVive } from '../utils/dom.js';
+import { esc } from '../utils/text.js';
+import { deuxPieds, plante, dessus, pointsSvg, toutesLesZones, nomZone, nomSysteme, zoneSous } from '../components/foot.js';
+import { activerLoupe, aideLoupe } from '../components/magnifier.js';
+import { icone } from '../components/icons.js';
 
 // État de l'écran (gardé quand on change d'onglet).
 const etat = { mode: 'z', zone: null, point: null, recherche: '' };   // zone / point : null = rien de sélectionné

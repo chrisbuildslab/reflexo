@@ -15,7 +15,7 @@ export const CONTRE_INDICATIONS = [
 ];
 
 // Rubriques de notes de séance et mots proposés pour chacune.
-// La clé (avant, obs…) sert à l'enregistrement ; le titre affiché est dans js/textes/fr.js (seance.rubriques).
+// La clé (avant, obs…) sert à l'enregistrement ; le titre affiché est dans js/i18n/fr.js (seance.rubriques).
 export const MODELES_NOTES = {
   avant:     ['Fatigue', 'Stress', 'Troubles du sommeil', 'Digestion difficile', 'Douleurs lombaires', 'Maux de tête'],
   obs:       ['Pieds froids', 'Peau sèche', 'Callosités', 'Tensions', 'Œdème léger', 'Cristaux perçus'],

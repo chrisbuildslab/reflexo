@@ -1,7 +1,7 @@
 // Clients et séances fictifs de démonstration.
 
-import { ilYa } from '../outils/dates.js';
-import { identifiant } from '../outils/texte.js';
+import { ilYa } from '../utils/dates.js';
+import { identifiant } from '../utils/text.js';
 
 export function donneesDemo() {
   const claire = identifiant('c'), marc = identifiant('c');

@@ -1,15 +1,15 @@
 // Écran « Accueil » : date, tuiles d'accès rapide, méridien de l'heure, clients récents.
 
-import { T } from '../textes/index.js';
+import { T } from '../i18n/index.js';
 import { CONFIG } from '../config.js';
-import { MERIDIENS, ELEMENTS } from '../donnees/meridiens.js';
-import { store, seancesDe } from '../outils/stockage.js';
-import { app } from '../outils/dom.js';
-import { esc } from '../outils/texte.js';
-import { dateCourte } from '../outils/dates.js';
-import { icone } from '../composants/icones.js';
+import { MERIDIENS, ELEMENTS } from '../data/meridians.js';
+import { store, seancesDe } from '../utils/storage.js';
+import { app } from '../utils/dom.js';
+import { esc } from '../utils/text.js';
+import { dateCourte } from '../utils/dates.js';
+import { icone } from '../components/icons.js';
 import { ligneClient } from './clients.js';
-import { scoreRevision } from './revision.js';
+import { scoreRevision } from './quiz.js';
 
 // Méridien dont c'est l'heure sur l'horloge circadienne (chaque méridien couvre 2 h).
 export function meridienDeLheure(heure = new Date().getHours()) {

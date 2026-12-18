@@ -1,5 +1,5 @@
 // Formes géométriques des dessins (coordonnées du dessin du pied : 200 × 470).
-// Utilisées pour décrire les zones dans js/donnees/, puis pour les dessiner en SVG.
+// Utilisées pour décrire les zones dans js/data/, puis pour les dessiner en SVG.
 
 export const rect = (x, y, l, h) => ({ type: 'rect', x, y, l, h });
 export const ellipse = (cx, cy, rx, ry) => ({ type: 'ellipse', cx, cy, rx, ry });

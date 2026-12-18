@@ -1,11 +1,11 @@
 // Écran « Atlas des méridiens » : horloge, recherche, fiches des points.
 
-import { T } from '../textes/index.js';
-import { MERIDIENS, ELEMENTS } from '../donnees/meridiens.js';
-import { $, $$, app, rechercheVive } from '../outils/dom.js';
-import { esc } from '../outils/texte.js';
-import { horloge } from '../composants/horloge.js';
-import { icone } from '../composants/icones.js';
+import { T } from '../i18n/index.js';
+import { MERIDIENS, ELEMENTS } from '../data/meridians.js';
+import { $, $$, app, rechercheVive } from '../utils/dom.js';
+import { esc } from '../utils/text.js';
+import { horloge } from '../components/clock.js';
+import { icone } from '../components/icons.js';
 
 const etat = { recherche: '', meridien: '' };
 

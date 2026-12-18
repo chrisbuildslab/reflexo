@@ -1,17 +1,17 @@
 // Écran « Séance » : carte plantaire à noter, points travaillés, notes.
 
-import { T } from '../textes/index.js';
+import { T } from '../i18n/index.js';
 import { SENSIBILITE } from '../config.js';
-import { MODELES_NOTES } from '../donnees/cabinet.js';
-import { POINTS, pointParCode } from '../donnees/meridiens.js';
-import { POINTS_PIED } from '../donnees/points-pied.js';
-import { store, enregistrer, client, seance, seancesDe } from '../outils/stockage.js';
-import { $, $$, app, allerA, boutonConfirme } from '../outils/dom.js';
-import { esc } from '../outils/texte.js';
-import { aujourdhui, dateLongue } from '../outils/dates.js';
-import { deuxPieds, plante, dessus, pointsSvg, nomZone, legendeSensibilite } from '../composants/pied.js';
-import { activerLoupe, aideLoupe } from '../composants/loupe.js';
-import { icone } from '../composants/icones.js';
+import { MODELES_NOTES } from '../data/practice.js';
+import { POINTS, pointParCode } from '../data/meridians.js';
+import { POINTS_PIED } from '../data/foot-points.js';
+import { store, enregistrer, client, seance, seancesDe } from '../utils/storage.js';
+import { $, $$, app, allerA, boutonConfirme } from '../utils/dom.js';
+import { esc } from '../utils/text.js';
+import { aujourdhui, dateLongue } from '../utils/dates.js';
+import { deuxPieds, plante, dessus, pointsSvg, nomZone, legendeSensibilite } from '../components/foot.js';
+import { activerLoupe, aideLoupe } from '../components/magnifier.js';
+import { icone } from '../components/icons.js';
 
 const niveaux = T.sensibilite.niveaux;
 const S = T.seance;

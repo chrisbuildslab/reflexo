@@ -1,13 +1,13 @@
 // Dessins du pied : plante avec zones réflexes, dessus avec points MTC, légendes.
-// Les données viennent de js/donnees/ ; ici on ne fait que dessiner.
+// Les données viennent de js/data/ ; ici on ne fait que dessiner.
 
 import { CONFIG, SENSIBILITE, POINT } from '../config.js';
-import { T } from '../textes/index.js';
-import { ZONES_PIED, SYSTEMES } from '../donnees/zones-pied.js';
-import { SEMELLE, ORTEILS, VOUTE, DESSUS_CORPS, REPERES_DESSUS, ONGLES } from '../donnees/contours-pied.js';
-import { LIGNES_REPERES } from '../donnees/zones-pied.js';
-import { surface, centre, contient, svgForme } from '../outils/formes.js';
-import { esc } from '../outils/texte.js';
+import { T } from '../i18n/index.js';
+import { ZONES_PIED, SYSTEMES } from '../data/foot-zones.js';
+import { SEMELLE, ORTEILS, VOUTE, DESSUS_CORPS, REPERES_DESSUS, ONGLES } from '../data/foot-outlines.js';
+import { LIGNES_REPERES } from '../data/foot-zones.js';
+import { surface, centre, contient, svgForme } from '../utils/shapes.js';
+import { esc } from '../utils/text.js';
 
 const COTES = ['G', 'D'];
 
@@ -89,7 +89,7 @@ export function plante(cote, niveaux = {}, options = {}) {
 export const deuxPieds = (niveaux, options = {}) =>
   `<div class="feet ${options.interactif ? 'int' : ''} ${options.petit ? 'sm' : ''}">${plante('G', niveaux, options)}${plante('D', niveaux, options)}</div>`;
 
-// Points MTC (liste de js/donnees/points-pied.js), en coordonnées d'écran.
+// Points MTC (liste de js/data/foot-points.js), en coordonnées d'écran.
 // actif : un code, ou une liste de codes (plusieurs points cochés).
 export function pointsSvg(liste, cote, actif) {
   return liste.map(p => {

@@ -9,8 +9,8 @@ Site web (d'abord pensé comme web app iPhone) pour praticiens en **réflexologi
 Contexte suisse romand : facturation Tarif 590, LPD (données de santé = données sensibles).
 
 - HTML + CSS + modules JavaScript, **sans dépendance ni build**. Voir `README.md` (« Où modifier quoi »).
-- Ouverture : serveur local (`python3 -m http.server`) ou GitHub Pages ; pas de double-clic (modules ES).
-- Données en `localStorage` (clé `carnet-soins-v1`), clients **fictifs** de démonstration.
+- **En ligne : https://reflexo.chrisbuildslab.workers.dev/** (worker Cloudflare « reflexo », fichiers du site servis en « static assets »).
+- Données **chiffrées** dans le navigateur (`localStorage`, clé `carnet-soins-v2`), sauvegardes chiffrées vers le bucket R2 « reflexo » ou en fichier. Démo : clients fictifs.
 - Version publiée aussi comme artefact Claude : https://claude.ai/artifact/T6939UoSftRozz5L3fVBxp
 - Langue de l'interface et des échanges : **français**.
 
@@ -20,6 +20,8 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - **Gros chantier** (comptes, serveur, refonte des données…) → **prévenir avant** et attendre l'accord.
 - Petites retouches → faire directement et dire ce qui a changé.
 - Pousser sur GitHub quand une version est jugée correcte, et tenir ce fichier à jour.
+- **Interface en français, en langage courant** : aucun message technique ni jargon à l'écran (pas de « worker », « bucket », « serveur », « clé secrète », noms de variables…).
+- **Code : noms de dossiers et de fichiers en anglais** (2026-12-18). Les identifiants et commentaires dans le code sont encore en français (à traduire seulement si l'utilisateur le demande).
 
 ## Fonctionnalités en place
 
@@ -31,13 +33,13 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
    - *Zones réflexes* : deux plantes (gauche/droite) avec lignes repères, recherche, fiche de zone (système, nb de séances).
    - Toucher à nouveau la zone / le point sélectionné le **désélectionne** ; rien n'est sélectionné à l'ouverture.
    - Sur téléphone (≤ 600 px), toucher un pied ouvre la **loupe** (option C choisie) : pied agrandi, défilable, zones notées dedans ; idem en séance.
-   - *Points MTC* : vue du dessus (mêmes orteils séparés que la plante, cheville avec malléoles, repères tendineux en pointillé) et plante, même taille. Position du nom de chaque point réglable (`etiquette` dans `points-pied.js`). Points : LR2, LR3, ST44, GB41, SP3, BL67 (dessus), KI1 (plante, indique la zone réflexe recouverte).
+   - *Points MTC* : vue du dessus (mêmes orteils séparés que la plante, cheville avec malléoles, repères tendineux en pointillé) et plante, même taille. Position du nom de chaque point réglable (`etiquette` dans `foot-points.js`). Points : LR2, LR3, ST44, GB41, SP3, BL67 (dessus), KI1 (plante, indique la zone réflexe recouverte).
 5. **Atlas des méridiens** : horloge circadienne (12 méridiens colorés par élément), ~40 points usuels avec localisation, recherche, précautions grossesse.
 6. **Révision** : quiz réflexologie / MTC / mélangé (noms des zones masqués dans le quiz).
 
 ## Choix de design
 
-- Interface **style C « clair et graphique »** (choisi le 2026-12-16) : fond blanc (noir en mode sombre), grands titres gras, blocs gris arrondis, **tuiles de couleur** (corail `#ff6b4a`, nuit `#1f2a44`, jaune `#ffd84d`, menthe `#7ad3b0`), police système (San Francisco sur iPhone), sélecteurs à segments façon iOS, **onglets en bas** sur téléphone (en haut à partir de 900 px), icônes SVG maison (`js/composants/icones.js`).
+- Interface **style C « clair et graphique »** (choisi le 2026-12-16) : fond blanc (noir en mode sombre), grands titres gras, blocs gris arrondis, **tuiles de couleur** (corail `#ff6b4a`, nuit `#1f2a44`, jaune `#ffd84d`, menthe `#7ad3b0`), police système (San Francisco sur iPhone), sélecteurs à segments façon iOS, **onglets en bas** sur téléphone (en haut à partir de 900 px), icônes SVG maison (`js/components/icons.js`).
 - **Accueil** : « Bonjour » + date (**pas de prénom**, choix de l'utilisateur), tuiles Nouvelle séance / Carte / Atlas / Révision, méridien de l'heure, clients récents. Pas d'agenda : on affiche la dernière séance.
 - Zones du pied : style **« plein »** (zones pleines **bleu ardoise** `#d4dcea` / sombre `#34405a`, lignes `#aab6cc`, nom au toucher ; choisi le 2026-12-17 car le gris se confondait avec le fond). Autres styles disponibles via `CONFIG.styleCarte` : `'B'` trait fin avec noms, `'C'` couleurs par système.
 - Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`).
@@ -53,30 +55,45 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Marges de sécurité (encoche, barre d'accueil) : variables `--sur-haut/bas/gauche/droite`, `viewport-fit=cover`.
 - Écran d'accueil : `manifest.json`, `assets/icone-180/192/512.png`, balises Apple dans `index.html` (fonctionne depuis GitHub Pages, pas depuis l'artefact).
 - Onglets en bas (fixes, flou d'arrière-plan si disponible), marge pour la barre d'accueil.
-- Loupe : `js/composants/loupe.js` (`activerLoupe`, `petitEcran`, `aideLoupe`).
+- Loupe : `js/components/magnifier.js` (`activerLoupe`, `petitEcran`, `aideLoupe`).
+
+## Sécurité des données (2026-12-18)
+
+- **Chiffrement** `js/utils/crypto.js` : PBKDF2-SHA-256 (600 000 tours, sel 16 octets) → AES-GCM 256, IV aléatoire 12 octets à chaque écriture. Clé non extractible, uniquement en mémoire pendant que l'app est déverrouillée. Format de paquet `{ v: 1, algo, iter, sel, iv, donnees }` (stockage local, R2 et fichiers).
+- **Stockage** `js/utils/storage.js` : `etatStockage`, `creerMotDePasse` (migre l'ancien format en clair `carnet-soins-v1` puis l'efface), `deverrouiller`, `verrouiller`, `enregistrer` (file d'attente, rechiffre à chaque appel), `changerMotDePasse`, `remplacerDonnees`, `toutEffacer`. `db.reglages = { sauvegardeAuto, cleR2 }` (le code de sauvegarde est chiffré avec le reste).
+- **Verrouillage** `js/views/lock.js` : création du mot de passe (8 caractères min.) au premier lancement, déverrouillage, « mot de passe oublié » → tout effacer. Verrouillage auto après 5 min sans activité (`CONFIG.verrouillageMinutes`), géré dans `js/app.js`.
+- **Sauvegarde** `js/utils/backup.js` + écran `js/views/backup.js` (route `#sauvegarde`, accès depuis Clients) : envoi auto 3 s après chaque modification si un code de sauvegarde est saisi, bouton manuel, récupération (demande le mot de passe de la sauvegarde), copie fichier (feuille de partage iOS → Fichiers / iCloud Drive, sinon téléchargement), changement de mot de passe, verrouiller, remplacer par la démo.
+- **Worker** `worker/index.js` + `wrangler.jsonc` + `.assetsignore` : `PUT`/`GET /api/backup` avec `Authorization: Bearer <BACKUP_KEY>` (comparaison en temps constant), n'accepte que des paquets chiffrés (≤ 20 Mo), écrit `backups/latest.json` + `backups/history/AAAA-MM-JJ.json`. Liaison R2 `BUCKET` → bucket `reflexo` (privé). Secret `BACKUP_KEY` à créer dans Cloudflare, jamais dans le dépôt.
+- Dans l'artefact Claude, la sauvegarde en ligne ne peut pas fonctionner (autre adresse) : seul le fichier marche.
+- Limites : ne protège pas d'un appareil compromis ni d'un mot de passe faible ; mot de passe oublié = données irrécupérables.
 
 ## Organisation du code
 
 ```
-index.html            squelette (en-tête, <main id="app">), charge js/app.js
-css/theme.css         variables : couleurs (clair/sombre), polices, mesures
-css/base.css          éléments et composants communs (boutons, champs, cartes, pastilles…)
-css/vues.css          en-tête, dessins du pied, légendes, évolution, atlas, révision
-js/app.js             ONGLETS (id, nom, icône, vue) et ECRANS (#client-ID, #seance-ID, #nouvelle), navigation par hash
-js/config.js          CONFIG (style de carte, clé de stockage, langue), SENSIBILITE, POINT
-js/textes/fr.js       objet T : tous les textes ; js/textes/index.js choisit la langue
-js/donnees/
-  zones-pied.js       SYSTEMES, LIGNES_REPERES, ZONES_PIED { G, D } : { id, nom, systeme, formes }
-  contours-pied.js    SEMELLE, ORTEILS, CONTOUR_PLANTE (semelle + orteils), VOUTE, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES
-  meridiens.js        ELEMENTS, MERIDIENS (code, abreviation, nom, element, yinYang, heures, nbPoints, points), POINTS, pointParCode
-  points-pied.js      POINTS_PIED : { code, vue: 'dessus'|'plante', x, y }
-  cabinet.js          CONTRE_INDICATIONS, MODELES_NOTES
-  demo.js             donneesDemo()
-js/outils/            formes.js (rect/ellipse/cercle/trace/chemin → SVG, surface, centre, contient), dates.js, texte.js (esc, pluriel, identifiant),
-                      stockage.js (store.db, store.brouillon, enregistrer, reinitialiser, client, seance, seancesDe), dom.js, hasard.js
-js/composants/        pied.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…), horloge.js, loupe.js, icones.js (icone(nom))
-js/vues/              accueil, clients (ligneClient, nouveauClient, initiales), client (commencerSeance), seance, nouvelle-seance, carte, atlas, revision (scoreRevision) — chacune exporte afficherX()
-assets/CREDITS.md     licences des images
+index.html              squelette (<nav id="nav">, <main id="app">), charge js/app.js
+manifest.json           installation sur l'écran d'accueil
+css/theme.css           variables : couleurs (clair/sombre), polices, mesures
+css/base.css            éléments et composants communs (boutons, champs, cartes, pastilles, tuiles…)
+css/views.css           onglets, dessins du pied, suivi, atlas, révision, loupe, verrouillage
+js/app.js               ONGLETS et ECRANS, navigation par hash, verrouillage auto
+js/config.js            CONFIG (style de carte, clés de stockage, sécurité, sauvegarde), SENSIBILITE, POINT
+js/i18n/                fr.js (objet T : tous les textes de l'interface) ; index.js choisit la langue
+js/data/
+  foot-zones.js         SYSTEMES, LIGNES_REPERES, ZONES_PIED { G, D } : { id, nom, systeme, formes }
+  foot-outlines.js      SEMELLE, ORTEILS, CONTOUR_PLANTE, VOUTE, DESSUS_CORPS, CONTOUR_DESSUS, REPERES_DESSUS, ONGLES
+  meridians.js          ELEMENTS, MERIDIENS, POINTS, pointParCode
+  foot-points.js        POINTS_PIED : { code, vue: 'dessus'|'plante', x, y, etiquette? }
+  practice.js           CONTRE_INDICATIONS, MODELES_NOTES
+  demo.js               donneesDemo()
+js/utils/               shapes.js (rect/ellipse/cercle/trace/chemin), dates.js, text.js (esc, pluriel, identifiant), random.js,
+                        dom.js, storage.js, crypto.js, backup.js
+js/components/          foot.js (plante, deuxPieds, dessus, pointsSvg, legendeSensibilite, nomZone, zoneSous…),
+                        clock.js (horloge des méridiens), magnifier.js (loupe), icons.js (icone(nom))
+js/views/               home, clients, client, session, new-session, map, atlas, quiz, lock, backup — chacune exporte afficherX()
+worker/index.js         worker Cloudflare (API de sauvegarde ; le reste = fichiers du site)
+wrangler.jsonc          configuration du worker (assets, liaison R2)
+.assetsignore           fichiers du dépôt non servis en ligne (worker, CLAUDE.md, README…)
+assets/                 icônes de l'app, CREDITS.md (licences)
 ```
 
 Conventions :
@@ -84,13 +101,14 @@ Conventions :
 - Clé de zone dans les séances : `'G:foie'`, `'D:plexus'` → **ne jamais renommer un `id` de zone** (données existantes).
 - Les textes de contre-indications servent de valeur enregistrée : les changer décoche chez les clients existants.
 - Toute donnée saisie passe par `esc()` avant d'être insérée en HTML.
-- Routes : `#accueil` (défaut), `#clients`, `#client-ID`, `#seance-ID`, `#nouvelle`, `#carte`, `#atlas`, `#quiz`.
-- Tester : `python3 -m http.server` puis parcourir chaque onglet (un test Playwright a servi lors de la refonte).
+- Routes : `#accueil` (défaut), `#clients`, `#client-ID`, `#seance-ID`, `#nouvelle`, `#sauvegarde`, `#carte`, `#atlas`, `#quiz`.
+- Tester : `python3 -m http.server` (la sauvegarde en ligne ne répond pas en local) ; tests Playwright : création du mot de passe, verrouillage, mauvais mot de passe, sauvegarde/récupération avec un faux serveur, export/import, verrouillage auto, puis chaque écran (téléphone clair/sombre, ordinateur).
 
 ## Publication
 
 - GitHub : https://github.com/chrisbuildslab/reflexo (branche `main`).
-- Artefact Claude (aperçu) : publié depuis les fichiers (index.html, css/, js/).
+- Site : worker Cloudflare `reflexo` (https://reflexo.chrisbuildslab.workers.dev/), bucket R2 `reflexo` (privé).
+- Artefact Claude (aperçu) : publié depuis les fichiers (index.html, css/, js/, assets/, manifest.json).
 
 ## Ressources visuelles (licences)
 
@@ -100,7 +118,7 @@ Conventions :
 
 ## Points d'attention
 
-- Prototype : **pas de vraies données clients** tant qu'il n'y a pas de comptes et d'hébergement sécurisé (LPD, données sensibles).
+- Données de santé (LPD, données sensibles) : chiffrement local + sauvegardes chiffrées en place. R2 = sous-traitant hors de Suisse possible (données illisibles pour lui) ; un hébergeur suisse reste à envisager pour un usage professionnel à plus grande échelle. Je ne suis pas juriste.
 - Contenu MTC indicatif, à relire avec les références de l'utilisateur.
 - Facturation Tarif 590 : écartée pour l'instant.
 
@@ -109,6 +127,7 @@ Conventions :
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
 - 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
+- 2026-12-18 : **chiffrement des données** (mot de passe, verrouillage auto), **sauvegarde** en ligne (R2 via le worker) et sur fichier (iCloud Drive) ; messages en langage courant ; dossiers/fichiers du code renommés en anglais.
 - 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher. Fiche : nouveau **suivi** (dernière séance + tableau zone par zone), rappel en séance. Dessus du pied redessiné comme la plante.
 
 ## Prochaines étapes possibles

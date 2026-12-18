@@ -1,8 +1,8 @@
 # Crédits et licences des ressources visuelles
 
-Les dessins actuels (pied, zones, points, horloge) sont des dessins vectoriels maison, dans le code (`js/donnees/`).
+Les dessins actuels (pied, zones, points, horloge) sont des dessins vectoriels maison, dans le code (`js/data/`).
 
-Icônes de l'interface (`js/composants/icones.js`) : tracés d'après [Tabler Icons](https://tabler.io/icons), licence MIT ; icône « pied » maison.
+Icônes de l'interface (`js/components/icons.js`) : tracés d'après [Tabler Icons](https://tabler.io/icons), licence MIT ; icône « pied » maison.
 
 Avant d'ajouter une image ici, noter pour chacune : fichier, source, auteur, licence, modifications.
 

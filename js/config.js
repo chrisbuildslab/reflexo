@@ -6,8 +6,15 @@ export const CONFIG = {
   //   'B'     = trait fin, zones en pointillé, noms des grandes zones écrits
   //   'C'     = zones colorées par système
   styleCarte: 'plein',
-  // Clé de sauvegarde dans le navigateur. Ne pas changer : les données existantes seraient perdues.
-  cleStockage: 'carnet-soins-v1',
+  // Clés de stockage dans le navigateur. Ne pas changer : les données existantes seraient perdues.
+  cleStockage: 'carnet-soins-v1',           // ancien format en clair (migré puis effacé au premier mot de passe)
+  cleStockageChiffre: 'carnet-soins-v2',    // données chiffrées
+  // Sécurité
+  verrouillageMinutes: 5,                   // verrouillage automatique après ce temps sans utilisation
+  motDePasseMin: 8,                         // longueur minimale du mot de passe
+  // Sauvegarde vers Cloudflare R2, par le worker du site (même adresse que le site).
+  urlSauvegarde: '/api/backup',
+  delaiSauvegardeAuto: 3000,                // ms après le dernier enregistrement
   // Format des dates.
   langue: 'fr-CH',
   // Nombre de clients récents sur l'accueil.

@@ -8,8 +8,8 @@
 //   info(cle)      texte affiché sous le pied agrandi après un toucher (facultatif)
 //   surFermeture() appelé à la fermeture de la loupe, pour redessiner l'écran (facultatif)
 
-import { T } from '../textes/index.js';
-import { esc } from '../outils/texte.js';
+import { T } from '../i18n/index.js';
+import { esc } from '../utils/text.js';
 
 export const petitEcran = () => window.matchMedia('(max-width: 600px)').matches;
 

@@ -1,14 +1,14 @@
 // Écran « Fiche client » : en-tête, chiffres clés, séances, évolution, fiche et contre-indications.
 
-import { T } from '../textes/index.js';
+import { T } from '../i18n/index.js';
 import { SENSIBILITE } from '../config.js';
-import { CONTRE_INDICATIONS } from '../donnees/cabinet.js';
-import { store, enregistrer, client, seancesDe } from '../outils/stockage.js';
-import { $, $$, app, message, allerA, boutonConfirme } from '../outils/dom.js';
-import { esc, pluriel, identifiant } from '../outils/texte.js';
-import { aujourdhui, dateLongue, dateCourte, age } from '../outils/dates.js';
-import { deuxPieds, zoneDeCle } from '../composants/pied.js';
-import { icone } from '../composants/icones.js';
+import { CONTRE_INDICATIONS } from '../data/practice.js';
+import { store, enregistrer, client, seancesDe } from '../utils/storage.js';
+import { $, $$, app, message, allerA, boutonConfirme } from '../utils/dom.js';
+import { esc, pluriel, identifiant } from '../utils/text.js';
+import { aujourdhui, dateLongue, dateCourte, age } from '../utils/dates.js';
+import { deuxPieds, zoneDeCle } from '../components/foot.js';
+import { icone } from '../components/icons.js';
 import { initiales } from './clients.js';
 
 const CHAMPS_COURTS = [['nom'], ['naissance', 'date'], ['tel', 'tel'], ['email', 'email']];

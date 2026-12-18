@@ -1,0 +1,12 @@
+# Fichiers du dépôt qui ne doivent PAS être servis comme pages du site.
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+node_modules
+worker
+wrangler.jsonc
+CLAUDE.md
+README.md
+tests

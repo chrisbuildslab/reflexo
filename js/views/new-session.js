@@ -1,9 +1,9 @@
 // Écran « Nouvelle séance » (depuis l'accueil) : choisir le client, puis ouvrir la séance.
 
-import { T } from '../textes/index.js';
-import { store } from '../outils/stockage.js';
-import { $, $$, app, allerA } from '../outils/dom.js';
-import { icone } from '../composants/icones.js';
+import { T } from '../i18n/index.js';
+import { store } from '../utils/storage.js';
+import { $, $$, app, allerA } from '../utils/dom.js';
+import { icone } from '../components/icons.js';
 import { ligneClient, nouveauClient } from './clients.js';
 import { commencerSeance } from './client.js';
 

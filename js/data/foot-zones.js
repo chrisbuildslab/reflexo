@@ -13,7 +13,7 @@
 //   formes    une ou plusieurs formes : chemin('M… Z') surface libre, trace('M…') ligne,
 //             ou rect(x, y, l, h), ellipse(cx, cy, rx, ry), cercle(cx, cy, r)
 
-import { cercle, trace, chemin } from '../outils/formes.js';
+import { cercle, trace, chemin } from '../utils/shapes.js';
 
 // Systèmes du corps : nom et couleur (utilisée par le style C).
 export const SYSTEMES = {

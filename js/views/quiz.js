@@ -2,13 +2,13 @@
 // Pour ajouter un type de question : écrire une fonction qui renvoie
 // { question, figure?, reponses, bonne, explication } et l'ajouter à QUESTIONS_MTC ou QUESTIONS_REFLEXO.
 
-import { T } from '../textes/index.js';
-import { MERIDIENS, POINTS, ELEMENTS } from '../donnees/meridiens.js';
-import { ZONES_PIED } from '../donnees/zones-pied.js';
-import { $, $$, app } from '../outils/dom.js';
-import { esc } from '../outils/texte.js';
-import { auHasard, choix } from '../outils/hasard.js';
-import { deuxPieds, zonesTriees, cleZone } from '../composants/pied.js';
+import { T } from '../i18n/index.js';
+import { MERIDIENS, POINTS, ELEMENTS } from '../data/meridians.js';
+import { ZONES_PIED } from '../data/foot-zones.js';
+import { $, $$, app } from '../utils/dom.js';
+import { esc } from '../utils/text.js';
+import { auHasard, choix } from '../utils/random.js';
+import { deuxPieds, zonesTriees, cleZone } from '../components/foot.js';
 
 const R = T.revision;
 const meridiensHoraires = () => MERIDIENS.filter(m => m.heures);

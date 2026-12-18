@@ -1,11 +1,11 @@
-// Écran « Clients » : liste, recherche, export et réinitialisation.
+// Écran « Clients » : liste, recherche, accès à la sauvegarde.
 
-import { T } from '../textes/index.js';
-import { store, enregistrer, reinitialiser, seancesDe } from '../outils/stockage.js';
-import { $, app, message, allerA, rechercheVive, boutonConfirme } from '../outils/dom.js';
-import { esc, pluriel, identifiant } from '../outils/texte.js';
-import { dateCourte } from '../outils/dates.js';
-import { icone } from '../composants/icones.js';
+import { T } from '../i18n/index.js';
+import { store, enregistrer, seancesDe } from '../utils/storage.js';
+import { $, app, allerA, rechercheVive } from '../utils/dom.js';
+import { esc, pluriel, identifiant } from '../utils/text.js';
+import { dateCourte } from '../utils/dates.js';
+import { icone } from '../components/icons.js';
 
 let recherche = '';
 
@@ -41,16 +41,10 @@ export function afficherClients() {
     <div class="recherche" style="margin-bottom:12px">${icone('chercher')}<input id="q" type="search" placeholder="${T.clients.rechercher}" value="${esc(recherche)}" aria-label="${T.clients.rechercher}"></div>
     <div class="lignes">${liste.map(c => ligneClient(c)).join('') || `<p class="mut">${T.clients.aucun}</p>`}</div>
     <p class="sample" style="margin-top:12px">${T.commun.prototype}</p>
-    <div class="card" style="margin-top:20px">
-      <h2>${T.clients.donnees}</h2><p class="mut" style="margin-top:0">${T.clients.donneesAide}</p>
-      <div class="row"><button id="exp" style="background:var(--surf)">${T.clients.copier}</button><button id="rst" style="background:var(--surf)">${T.clients.reinitialiser}</button><span id="msg" class="mut"></span></div>
-    </div>`;
+    <a class="ligne" href="#sauvegarde" style="margin-top:20px">
+      <span class="avatar" style="background:var(--nuit);color:#fff">${icone('cadenas', 'ico petite')}</span>
+      <span class="corps"><span class="titre">${T.clients.donnees}</span><br><span class="sous">${T.clients.donneesAide}</span></span>${icone('suite')}</a>`;
 
   rechercheVive('q', v => { recherche = v; afficherClients(); });
   $('newc').onclick = () => { const c = nouveauClient(); allerA('client-' + c.id); };
-  $('exp').onclick = async () => {
-    try { await navigator.clipboard.writeText(JSON.stringify(store.db, null, 2)); message(T.clients.copie); }
-    catch (e) { message(T.clients.copieRefusee); }
-  };
-  boutonConfirme('rst', T.clients.confirmerReinit, () => { reinitialiser(); afficherClients(); });
 }
