@@ -1,12 +1,16 @@
 // Application data (clients and sessions), kept ENCRYPTED in the browser.
 //
 // Data shape (once decrypted):
-//   clients  : [{ id, name, birthDate, phone, email, reason, history, treatments, contraindications: [id] }]
+//   clients  : [{ id, name, birthDate, phone, email, reason, history, treatments, contraindications: [id], updatedAt }]
 //   sessions : [{ id, clientId, date, reason, zones: { 'R:liver': 1..3 }, points: ['ST36'],
-//                 notes: { before, observations, reactions, advice } }]
-//   settings : { autoBackup: bool, backupKey: text, cloudLinked: bool }   (encrypted too, like the rest)
-//              cloudLinked: this device's data IS the online backup (restored from it, or sent on purpose);
-//              until then nothing is sent automatically, so a new device cannot overwrite the backup.
+//                 notes: { before, observations, reactions, advice }, updatedAt }]
+//   deleted  : { id: time }   deleted clients and sessions, so the deletion reaches the other devices
+//   settings : { autoBackup: bool, backupKey: text, cloudLinked: bool }   (this device only, never merged)
+//              cloudLinked: this device is synchronised with the online copy (restored from it, or sent on purpose);
+//              until then nothing is sent automatically, so a new device cannot overwrite the online data.
+//
+// updatedAt and deleted are filled in automatically on every write (see stamp()): screens just change
+// store.db and call save().
 //
 // Life cycle:
 //   storageState()        'new' (no password yet) or 'locked'
@@ -21,7 +25,8 @@ import { newKey, encrypt, decryptWithPassword } from './crypto.js';
 
 const KEY = CONFIG.storageKey;
 
-export const store = { db: null, draft: null, key: null };
+// previousKey: the key before a password change, kept in memory until the online copy has been re-encrypted.
+export const store = { db: null, draft: null, key: null, previousKey: null };
 
 const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -31,6 +36,7 @@ const remove = k => { try { localStorage.removeItem(k); } catch (e) { /* ignored
 const normalize = db => {
   db.clients = db.clients || [];
   db.sessions = db.sessions || [];
+  db.deleted = db.deleted || {};
   db.settings = { autoBackup: true, backupKey: '', cloudLinked: false, ...(db.settings || {}) };
   return db;
 };
@@ -40,21 +46,45 @@ export const localPacket = () => read(KEY);
 export const storageState = () => (localPacket() ? 'locked' : 'new');
 export const isUnlocked = () => !!(store.db && store.key);
 
+/* ---------- Change tracking (for synchronisation) ---------- */
+
+// Last known content of each record (without updatedAt), to find what changed since.
+let known = new Map();
+const content = r => { const { updatedAt, ...rest } = r; return JSON.stringify(rest); };
+const records = () => [...store.db.clients, ...store.db.sessions];
+
+// The current data is the reference: nothing in it counts as a change.
+export function remember() {
+  known = new Map(records().map(r => [r.id, content(r)]));
+}
+
+// Dates changed records and notes deleted ones.
+function stamp() {
+  const now = Date.now(), present = new Set();
+  for (const r of records()) {
+    present.add(r.id);
+    if (known.get(r.id) !== content(r)) r.updatedAt = now;
+  }
+  for (const id of known.keys()) if (!present.has(id)) store.db.deleted[id] = now;
+  remember();
+}
+
 /* ---------- Encrypted save (queue) ---------- */
 
 let queue = Promise.resolve();
 const listeners = [];
-// Called after each successful write (e.g. automatic backup to R2).
+// Called after a change made on this device (e.g. automatic synchronisation). options.forcePush: send even if
+// the data itself did not change (new password).
 export const afterSave = f => listeners.push(f);
+const notify = (options = {}) => listeners.forEach(f => { try { f(options); } catch (e) { /* ignored */ } });
 
-// Re-encrypts and writes; returns a promise that never rejects (errors are absorbed by the queue).
+// Dates the changes, re-encrypts and writes; returns a promise that never rejects (errors are absorbed by the queue).
 function writeData() {
   if (!isUnlocked()) return queue;
+  stamp();
   const snapshot = JSON.parse(JSON.stringify(store.db)), key = store.key;
   queue = queue.then(async () => {
-    const packet = await encrypt(snapshot, key);
-    if (!write(KEY, packet)) return;
-    listeners.forEach(f => { try { f(packet); } catch (e) { /* ignored */ } });
+    write(KEY, await encrypt(snapshot, key));
   }).catch(() => { /* an error does not block the following writes */ });
   return queue;
 }
@@ -62,6 +92,7 @@ function writeData() {
 // For screens: saves in the background, without waiting (the queue keeps writes in order).
 export function save() {
   void writeData();
+  notify();
 }
 // Wait until everything is written (before exporting or sending).
 export const saveFinished = () => queue;
@@ -70,6 +101,7 @@ export const saveFinished = () => queue;
 
 export async function createPassword(password) {
   store.db = normalize(demoData());
+  remember();
   store.key = await newKey(password);
   await writeData();
 }
@@ -78,33 +110,68 @@ export async function unlock(password) {
   const { object, key, salt } = await decryptWithPassword(localPacket(), password);
   store.db = normalize(object);
   store.key = { key, salt };
+  remember();
 }
 
 export function lock() {
   store.db = null;
   store.key = null;
+  store.previousKey = null;
   store.draft = null;
+  known = new Map();
 }
 
 export async function changePassword(current, next) {
   await decryptWithPassword(localPacket(), current);   // checks the current password
+  store.previousKey = store.key;
   store.key = await newKey(next);
   await writeData();
+  notify({ forcePush: true });
 }
 
-// Replaces all data (restore), then re-encrypts it with the current password.
-// This device's backup settings are kept. fromCloud: the data now matches the online backup.
-export async function replaceData(db, { fromCloud = false } = {}) {
-  const { backupKey, autoBackup, cloudLinked } = store.db.settings;
-  store.db = normalize(db);
-  store.db.settings = { backupKey, autoBackup, cloudLinked: cloudLinked || fromCloud };
+// Uses the key of another copy (same password, its salt), so this device can read the online data.
+export async function adoptKey(key) {
+  store.key = key;
   await writeData();
 }
 
+/* ---------- Replacing or merging the data ---------- */
+
+// Restore from a file: the file becomes the data, and the differences are dated now so they also reach
+// the other devices (records missing from the file count as deleted).
+export async function replaceFromFile(db) {
+  const settings = store.db.settings, deleted = store.db.deleted;
+  store.db = normalize(db);
+  store.db.settings = settings;
+  store.db.deleted = { ...deleted, ...store.db.deleted };
+  await writeData();
+  notify();
+}
+
+// Restore from the online copy: taken as it is (dates included); this device is then synchronised.
+export async function replaceFromCloud(db, key) {
+  const settings = store.db.settings;
+  store.db = normalize(db);
+  store.db.settings = { ...settings, cloudLinked: true };
+  store.key = key;
+  remember();
+  await writeData();
+}
+
+// Result of a merge with the online copy (see merge.js). Records kept from this device stay the same
+// objects, so a screen being edited keeps working.
+export async function applyMerged(merged) {
+  Object.assign(store.db, merged);
+  remember();
+  await writeData();
+}
+
+// Demo clients, on this device only: it stops being synchronised (the deletions must not reach the others).
 export async function resetToDemo() {
   const settings = store.db.settings;
   store.db = normalize(demoData());
-  store.db.settings = settings;
+  store.db.settings = { ...settings, cloudLinked: false };
+  remember();
   await writeData();
 }
 

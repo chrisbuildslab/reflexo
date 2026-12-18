@@ -15,8 +15,8 @@
   "r2_buckets": [
     { "binding": "BUCKET", "bucket_name": "reflexo" }
   ],
-  // At most 20 calls per minute per IP address on /api/backup and on the access form (slows down code guessing).
+  // At most 60 calls per minute per IP address on /api/backup and on the access form (slows down code guessing).
   "ratelimits": [
-    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } }
   ]
 }

@@ -39,6 +39,7 @@ python3 -m http.server 8000
 | Messages de sauvegarde, verrouillage | `js/i18n/fr.js` (sections `lock`, `backup`) |
 | Durée avant verrouillage, longueur du mot de passe | `js/config.js` |
 | Format des données | `js/utils/storage.js` |
+| Synchronisation entre appareils (fusion) | `js/utils/backup.js`, `js/utils/merge.js` |
 | API de sauvegarde | `worker/index.js`, `wrangler.jsonc` |
 | Page « Code d'accès » (site privé) | `worker/gate.js` |
 | Ajouter un onglet | `js/app.js` + une vue dans `js/views/` + une icône dans `js/components/icons.js` |

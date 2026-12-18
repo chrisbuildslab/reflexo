@@ -6,11 +6,12 @@
 //
 // On start-up, the lock screen is shown until the data is decrypted,
 // and again after CONFIG.lockMinutes without use.
+// Synchronisation with the other devices runs after unlocking and whenever the app comes back to the screen.
 
 import { T } from './i18n/index.js';
 import { CONFIG } from './config.js';
 import { isUnlocked, lock } from './utils/storage.js';
-import './utils/backup.js';   // enables the automatic backup to R2
+import { syncNow, onRemoteData } from './utils/backup.js';
 import { $, $$ } from './utils/dom.js';
 import { icon } from './components/icons.js';
 import { showHome } from './views/home.js';
@@ -48,8 +49,10 @@ function renderNav() {
   nav.innerHTML = TABS.map(t => `<a href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}<span>${t.name}</span></a>`).join('');
 }
 
-function render() {
-  if (!isUnlocked()) { showLock(render); return; }
+const syncQuietly = () => { syncNow().catch(() => { /* shown on the backup screen */ }); };
+
+function render(keepScroll = false) {
+  if (!isUnlocked()) { showLock(() => { render(); syncQuietly(); }); return; }
   const hash = location.hash.slice(1) || TABS[0].id;
   const screen = SCREENS.find(s => hash.startsWith(s.prefix));
   const tab = screen ? null : TABS.find(t => t.id === hash) || TABS[0];
@@ -60,8 +63,14 @@ function render() {
   });
   if (screen) screen.show(hash.slice(screen.prefix.length).replace(/^-/, ''));
   else tab.show();
-  window.scrollTo(0, 0);
+  if (!keepScroll) window.scrollTo(0, 0);
 }
+
+// Data arrived from another device: refresh the screen, except one being edited (client file, session),
+// whose unsaved fields would be lost, or the backup screen; they show the new data next time they open.
+onRemoteData(() => {
+  if (!/^(client-|session-|backup)/.test(location.hash.slice(1))) render(true);
+});
 
 /* ---------- Automatic lock ---------- */
 
@@ -78,8 +87,12 @@ const checkInactivity = () => {
   if (isUnlocked() && Date.now() - lastActivity > CONFIG.lockMinutes * 60000) lockNow();
 };
 setInterval(checkInactivity, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkInactivity(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  checkInactivity();
+  if (isUnlocked()) syncQuietly();
+});
 
 renderNav();
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => render());
 render();

@@ -4,14 +4,17 @@
 //   worker/gate.js keeps the site private with an access key (secret SITE_KEY; while it is not set, the site is open).
 // - The site files (index.html, css/, js/, assets/) are then served from Cloudflare's "static assets".
 // - The script itself answers the /api/… addresses:
-//     PUT /api/backup   stores the ENCRYPTED backup sent by the app (+ a dated copy)
-//     GET /api/backup   returns the latest backup
+//     GET /api/backup   returns the online copy, with its version in the X-Version header
+//                       (If-None-Match: <version> → 304 when it has not changed)
+//     PUT /api/backup   stores the ENCRYPTED copy sent by the app (+ a dated copy), only if the header
+//                       X-Base-Version matches the current version ('none' = no copy yet, '*' = replace anyway):
+//                       otherwise 409, and the app merges the newer copy first (synchronisation between devices)
 //   Both require the header "Authorization: Bearer <BACKUP_KEY>".
 //
 // The worker never receives readable data: the app encrypts everything with the practitioner's password
 // before sending. Anything that does not look like an encrypted packet is refused.
 //
-// Bindings (wrangler.jsonc): BUCKET → R2 bucket "reflexo"; RATE_LIMITER → at most 20 calls per minute per IP address
+// Bindings (wrangler.jsonc): BUCKET → R2 bucket "reflexo"; RATE_LIMITER → at most 60 calls per minute per IP address
 // (slows down repeated code guessing). Secrets: SITE_KEY and BACKUP_KEY (to be created in Cloudflare).
 
 import { checkAccess } from './gate.js';
@@ -59,9 +62,14 @@ async function backup(request, env) {
   if (!(await sameKey(key, env.BACKUP_KEY))) return json(401, { error: 'key refused' });
 
   if (request.method === 'GET') {
+    const known = request.headers.get('If-None-Match');
+    if (known) {
+      const head = await env.BUCKET.head(LATEST);
+      if (head && head.etag === known) return new Response(null, { status: 304, headers: { 'X-Version': head.etag, 'Cache-Control': 'no-store' } });
+    }
     const object = await env.BUCKET.get(LATEST);
     if (!object) return json(404, { error: 'no backup' });
-    return new Response(object.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+    return new Response(object.body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Version': object.etag } });
   }
 
   if (request.method === 'PUT') {
@@ -70,13 +78,17 @@ async function backup(request, env) {
     const text = await request.text();
     if (text.length > MAX_SIZE) return json(413, { error: 'too large' });
     if (!isEncryptedPacket(text)) return json(400, { error: 'encrypted packet expected' });
-    const day = new Date().toISOString().slice(0, 10);
+    const base = request.headers.get('X-Base-Version');
+    if (!base) return json(428, { error: 'X-Base-Version required' });
+    const current = await env.BUCKET.head(LATEST);
+    if (base === 'none' ? current : base !== '*' && (!current || current.etag !== base)) return json(409, { error: 'newer version online' });
     const meta = { httpMetadata: { contentType: 'application/json' } };
-    await Promise.all([
-      env.BUCKET.put(LATEST, text, meta),
-      env.BUCKET.put(HISTORY + day + '.json', text, meta),
-    ]);
-    return json(200, { ok: true, size: text.length, date: new Date().toISOString() });
+    // Conditional write: if another device wrote in between, R2 refuses (null) and we answer 409.
+    const written = await env.BUCKET.put(LATEST, text, current && base !== '*' ? { ...meta, onlyIf: { etagMatches: current.etag } } : meta);
+    if (!written) return json(409, { error: 'newer version online' });
+    const day = new Date().toISOString().slice(0, 10);
+    await env.BUCKET.put(HISTORY + day + '.json', text, meta);
+    return json(200, { ok: true, version: written.etag, size: text.length });
   }
 
   return json(405, { error: 'method not allowed' });
