@@ -108,6 +108,7 @@ Conventions :
 
 - GitHub : https://github.com/chrisbuildslab/reflexo (branche `main`).
 - Site : worker Cloudflare `reflexo` (https://reflexo.chrisbuildslab.workers.dev/), bucket R2 `reflexo` (privé).
+- **Déploiement automatique** : le worker est relié au dépôt GitHub (2026-12-18) ; chaque push sur `main` reconstruit et met en ligne (Wrangler lit `wrangler.jsonc`). Le secret `BACKUP_KEY` se crée dans Cloudflare (Settings → Variables and Secrets) une fois que le worker a son script — tant qu'il n'a que des fichiers statiques, Cloudflare refuse les variables.
 - Artefact Claude (aperçu) : publié depuis les fichiers (index.html, css/, js/, assets/, manifest.json).
 
 ## Ressources visuelles (licences)
@@ -127,8 +128,8 @@ Conventions :
 - 2026-12-10 : choix de faire un site web ; fonctionnalités retenues 1, 2, 3, 4, 5, 8 (carte, atlas, fiche, notes, évolution, révision).
 - 2026-12-13 : premier prototype ; style du pied C puis **B** ; onglet Carte du pied ; essai superposition zones/points puis retour aux **modes séparés** ; vue du dessus **option C** ; création du repo ; **refonte du code en modules** (thème, textes, données, composants, vues séparés), sans changement visuel.
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
-- 2026-12-18 : **chiffrement des données** (mot de passe, verrouillage auto), **sauvegarde** en ligne (R2 via le worker) et sur fichier (iCloud Drive) ; messages en langage courant ; dossiers/fichiers du code renommés en anglais.
 - 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher. Fiche : nouveau **suivi** (dernière séance + tableau zone par zone), rappel en séance. Dessus du pied redessiné comme la plante.
+- 2026-12-18 : **chiffrement des données** (mot de passe, verrouillage auto), **sauvegarde** en ligne (R2 via le worker) et sur fichier (iCloud Drive) ; messages en langage courant ; dossiers/fichiers du code renommés en anglais. Worker relié au dépôt GitHub.
 
 ## Prochaines étapes possibles
 
