@@ -1,7 +1,9 @@
 // Cloudflare worker of the Reflexo site.
 //
-// - The site files (index.html, css/, js/, assets/) are served directly by Cloudflare ("static assets").
-// - This script only answers /api/… addresses (see run_worker_first in wrangler.jsonc):
+// - Every request goes through this script first (run_worker_first in wrangler.jsonc):
+//   worker/gate.js keeps the site private with an access key (secret SITE_KEY; while it is not set, the site is open).
+// - The site files (index.html, css/, js/, assets/) are then served from Cloudflare's "static assets".
+// - The script itself answers the /api/… addresses:
 //     PUT /api/backup   stores the ENCRYPTED backup sent by the app (+ a dated copy)
 //     GET /api/backup   returns the latest backup
 //   Both require the header "Authorization: Bearer <BACKUP_KEY>".
@@ -10,7 +12,9 @@
 // before sending. Anything that does not look like an encrypted packet is refused.
 //
 // Bindings (wrangler.jsonc): BUCKET → R2 bucket "reflexo"; RATE_LIMITER → at most 20 calls per minute per IP address
-// (slows down repeated code guessing). Secret: BACKUP_KEY (to be created in Cloudflare).
+// (slows down repeated code guessing). Secrets: SITE_KEY and BACKUP_KEY (to be created in Cloudflare).
+
+import { checkAccess } from './gate.js';
 
 const MAX_SIZE = 20 * 1024 * 1024;        // 20 MB
 const LATEST = 'backups/latest.json';
@@ -80,10 +84,12 @@ async function backup(request, env) {
 
 export default {
   async fetch(request, env) {
+    const { response, afterwards } = await checkAccess(request, env);
+    if (response) return response;
     const url = new URL(request.url);
     if (url.pathname === '/api/backup') return backup(request, env);
     if (url.pathname.startsWith('/api/')) return json(404, { error: 'unknown' });
     // Everything else: site files.
-    return env.ASSETS.fetch(request);
+    return afterwards(await env.ASSETS.fetch(request));
   },
 };

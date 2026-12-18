@@ -16,9 +16,11 @@ python3 -m http.server 8000
 ## Mise en ligne (Cloudflare)
 
 1. Le bucket R2 `reflexo` doit exister (privé).
-2. Créer le secret du worker, une seule fois : `npx wrangler secret put BACKUP_KEY`
-   (ou tableau de bord → Workers → reflexo → Settings → Variables and Secrets → Add → type *Secret*, nom `BACKUP_KEY`).
-   Utiliser un long code aléatoire ; le saisir ensuite dans l'app, écran *Sauvegarde et sécurité*.
+2. Créer les secrets du worker, une seule fois (tableau de bord → Workers → reflexo → Settings → Variables and Secrets → Add → type *Secret*,
+   ou `npx wrangler secret put NOM`) :
+   - `SITE_KEY` : code d'accès au site (tant qu'il n'existe pas, le site est ouvert à tous) ;
+   - `BACKUP_KEY` : code de sauvegarde, à saisir ensuite dans l'app, écran *Sauvegarde et sécurité*.
+   Utiliser de longs codes aléatoires.
 3. Déployer : `npx wrangler deploy` depuis ce dossier, ou automatiquement si le worker est relié à ce dépôt GitHub.
 
 ## Où modifier quoi
@@ -38,6 +40,7 @@ python3 -m http.server 8000
 | Durée avant verrouillage, longueur du mot de passe | `js/config.js` |
 | Format des données | `js/utils/storage.js` |
 | API de sauvegarde | `worker/index.js`, `wrangler.jsonc` |
+| Page « Code d'accès » (site privé) | `worker/gate.js` |
 | Ajouter un onglet | `js/app.js` + une vue dans `js/views/` + une icône dans `js/components/icons.js` |
 | Couleurs des tuiles | `css/theme.css` (`--coral`, `--night`, `--yellow`, `--mint`) |
 
