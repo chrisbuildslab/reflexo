@@ -43,7 +43,8 @@ const ecouteurs = [];
 // Appelé après chaque écriture réussie (ex. sauvegarde automatique vers R2).
 export const apresEnregistrement = f => ecouteurs.push(f);
 
-export function enregistrer() {
+// Rechiffre et écrit ; renvoie une promesse qui ne rejette jamais (les erreurs sont absorbées dans la file).
+function ecrireDonnees() {
   if (!estDeverrouille()) return file;
   const instantane = JSON.parse(JSON.stringify(store.db)), cle = store.cle;
   file = file.then(async () => {
@@ -51,6 +52,11 @@ export function enregistrer() {
     if (ecrire(CLE_CHIFFREE, paquet)) ecouteurs.forEach(f => { try { f(paquet); } catch (e) { /* ignoré */ } });
   }).catch(() => { /* une erreur ne bloque pas les écritures suivantes */ });
   return file;
+}
+
+// Pour les écrans : enregistre en arrière-plan, sans attendre (l'ordre des écritures est garanti par la file).
+export function enregistrer() {
+  void ecrireDonnees();
 }
 // Attendre que tout soit écrit (avant d'exporter ou d'envoyer).
 export const enregistrementTermine = () => file;
@@ -62,7 +68,7 @@ export async function creerMotDePasse(motDePasse) {
   try { db = JSON.parse(lire(CLE_ANCIENNE)); } catch (e) { /* rien */ }
   store.db = completer(db && db.clients ? db : donneesDemo());
   store.cle = await nouvelleCle(motDePasse);
-  await enregistrer();
+  await ecrireDonnees();
   if (paquetLocal()) effacer(CLE_ANCIENNE);   // l'ancienne copie en clair disparaît
 }
 
@@ -81,7 +87,7 @@ export function verrouiller() {
 export async function changerMotDePasse(actuel, nouveau) {
   await dechiffrerAvecMotDePasse(paquetLocal(), actuel);   // vérifie l'ancien mot de passe
   store.cle = await nouvelleCle(nouveau);
-  await enregistrer();
+  await ecrireDonnees();
 }
 
 // Remplace toutes les données (restauration), puis les rechiffre avec le mot de passe actuel.
@@ -90,14 +96,14 @@ export async function remplacerDonnees(db) {
   const cleR2 = store.db.reglages.cleR2;
   store.db = completer(db);
   if (!store.db.reglages.cleR2) store.db.reglages.cleR2 = cleR2;
-  await enregistrer();
+  await ecrireDonnees();
 }
 
 export async function reinitialiser() {
   const reglages = store.db.reglages;
   store.db = completer(donneesDemo());
   store.db.reglages = reglages;
-  await enregistrer();
+  await ecrireDonnees();
 }
 
 // Mot de passe oublié : tout effacer sur cet appareil (les sauvegardes restent là où elles sont).

@@ -21,7 +21,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Petites retouches → faire directement et dire ce qui a changé.
 - Pousser sur GitHub quand une version est jugée correcte, et tenir ce fichier à jour.
 - **Interface en français, en langage courant** : aucun message technique ni jargon à l'écran (pas de « worker », « bucket », « serveur », « clé secrète », noms de variables…).
-- **Code : noms de dossiers et de fichiers en anglais** (2026-12-18). Les identifiants et commentaires dans le code sont encore en français (à traduire seulement si l'utilisateur le demande).
+- **Code entièrement en anglais** demandé le 2026-12-18 (dossiers, fichiers, identifiants, commentaires). Fait pour les dossiers et fichiers ; identifiants et commentaires : traduction à faire (voir Prochaines étapes). L'interface reste en français.
 
 ## Fonctionnalités en place
 
@@ -61,10 +61,12 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 - **Chiffrement** `js/utils/crypto.js` : PBKDF2-SHA-256 (600 000 tours, sel 16 octets) → AES-GCM 256, IV aléatoire 12 octets à chaque écriture. Clé non extractible, uniquement en mémoire pendant que l'app est déverrouillée. Format de paquet `{ v: 1, algo, iter, sel, iv, donnees }` (stockage local, R2 et fichiers).
 - **Stockage** `js/utils/storage.js` : `etatStockage`, `creerMotDePasse` (migre l'ancien format en clair `carnet-soins-v1` puis l'efface), `deverrouiller`, `verrouiller`, `enregistrer` (file d'attente, rechiffre à chaque appel), `changerMotDePasse`, `remplacerDonnees`, `toutEffacer`. `db.reglages = { sauvegardeAuto, cleR2 }` (le code de sauvegarde est chiffré avec le reste).
-- **Verrouillage** `js/views/lock.js` : création du mot de passe (8 caractères min.) au premier lancement, déverrouillage, « mot de passe oublié » → tout effacer. Verrouillage auto après 5 min sans activité (`CONFIG.verrouillageMinutes`), géré dans `js/app.js`.
+- **Verrouillage** `js/views/lock.js` : création du mot de passe (12 caractères min. pour un nouveau mot de passe ; les anciens restent valables) au premier lancement, déverrouillage, « mot de passe oublié » → tout effacer. Verrouillage auto après 5 min sans activité (`CONFIG.verrouillageMinutes`), géré dans `js/app.js`.
 - **Sauvegarde** `js/utils/backup.js` + écran `js/views/backup.js` (route `#sauvegarde`, accès depuis Clients) : envoi auto 3 s après chaque modification si un code de sauvegarde est saisi, bouton manuel, récupération (demande le mot de passe de la sauvegarde), copie fichier (feuille de partage iOS → Fichiers / iCloud Drive, sinon téléchargement), changement de mot de passe, verrouiller, remplacer par la démo.
-- **Worker** `worker/index.js` + `wrangler.jsonc` + `.assetsignore` : `PUT`/`GET /api/backup` avec `Authorization: Bearer <BACKUP_KEY>` (comparaison en temps constant), n'accepte que des paquets chiffrés (≤ 20 Mo), écrit `backups/latest.json` + `backups/history/AAAA-MM-JJ.json`. Liaison R2 `BUCKET` → bucket `reflexo` (privé). Secret `BACKUP_KEY` à créer dans Cloudflare, jamais dans le dépôt.
+- **Worker** `worker/index.js` + `wrangler.jsonc` + `.assetsignore` : `PUT`/`GET /api/backup` avec `Authorization: Bearer <BACKUP_KEY>` (comparaison en temps constant), limiteur Cloudflare `LIMITEUR` (20 appels / 60 s / IP, réponse 429 → message « patientez une minute »), n'accepte que des paquets chiffrés (≤ 20 Mo), écrit `backups/latest.json` + `backups/history/AAAA-MM-JJ.json`. Liaison R2 `BUCKET` → bucket `reflexo` (privé). Secret `BACKUP_KEY` à créer dans Cloudflare, jamais dans le dépôt.
 - Dans l'artefact Claude, la sauvegarde en ligne ne peut pas fonctionner (autre adresse) : seul le fichier marche.
+- Qualité : projet SonarQube Cloud `chrisbuildslab_reflexo` (org `chrisbuildslab`) ; les 8 alertes S9383 (promesses non attendues sur `enregistrer()`) corrigées le 2026-12-18 : `enregistrer()` lance l'écriture avec `void`, l'interne `ecrireDonnees()` est attendu.
+- Recommandé à l'utilisateur : double authentification sur GitHub et Cloudflare (le vrai point faible : qui modifie le code du site peut capter le mot de passe).
 - Limites : ne protège pas d'un appareil compromis ni d'un mot de passe faible ; mot de passe oublié = données irrécupérables.
 
 ## Organisation du code
@@ -132,6 +134,8 @@ Conventions :
 - 2026-12-18 : **chiffrement des données** (mot de passe, verrouillage auto), **sauvegarde** en ligne (R2 via le worker) et sur fichier (iCloud Drive) ; messages en langage courant ; dossiers/fichiers du code renommés en anglais. Worker relié au dépôt GitHub.
 
 ## Prochaines étapes possibles
+
+- **Traduire le code en anglais** (identifiants, commentaires, clés des textes ; interface toujours en français). Attention aux noms enregistrés dans les données (`clients`, `seances`, `zones`, ids de zones `foie`…, `notes.avant`…) : les renommer exige une migration des données existantes.
 
 - Vues de côté (intérieur / extérieur) pour KI3, KI6, SP6, BL60 — plus long, maquette d'abord.
 - Cartes des mains et des oreilles — maquette d'abord.

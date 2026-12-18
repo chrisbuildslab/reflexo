@@ -23,6 +23,7 @@ const r2Configure = () => !!(store.db && store.db.reglages.cleR2);
 async function erreur(rep) {
   if (rep.status === 401) return new Error('cle');
   if (rep.status === 404) return new Error('vide');
+  if (rep.status === 429) return new Error('tropEssais');
   return new Error('serveur ' + rep.status);
 }
 

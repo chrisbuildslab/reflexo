@@ -9,7 +9,8 @@
 // Le worker ne reçoit jamais de données en clair : l'app chiffre tout avec le mot de passe du praticien
 // avant l'envoi. Il refuse ce qui ne ressemble pas à un paquet chiffré.
 //
-// Liaisons (wrangler.jsonc) : BUCKET → bucket R2 « reflexo ». Secret : BACKUP_KEY (à créer dans Cloudflare).
+// Liaisons (wrangler.jsonc) : BUCKET → bucket R2 « reflexo » ; LIMITEUR → au plus 20 appels par minute et par adresse IP
+// (freine les essais de code en série). Secret : BACKUP_KEY (à créer dans Cloudflare).
 
 const TAILLE_MAX = 20 * 1024 * 1024;        // 20 Mo
 const DERNIERE = 'backups/latest.json';
@@ -40,6 +41,12 @@ function estPaquetChiffre(texte) {
 }
 
 async function sauvegarde(requete, env) {
+  // Limiteur d'abord : chaque appel compte, réussi ou non, avant même de regarder le code.
+  if (env.LIMITEUR) {
+    const ip = requete.headers.get('CF-Connecting-IP') || 'inconnue';
+    const { success } = await env.LIMITEUR.limit({ key: ip });
+    if (!success) return json(429, { erreur: 'trop de requêtes' });
+  }
   if (!env.BACKUP_KEY) return json(500, { erreur: 'BACKUP_KEY non configurée' });
   if (!env.BUCKET) return json(500, { erreur: 'liaison R2 BUCKET absente' });
   const auth = requete.headers.get('Authorization') || '';

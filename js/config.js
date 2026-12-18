@@ -11,7 +11,7 @@ export const CONFIG = {
   cleStockageChiffre: 'carnet-soins-v2',    // données chiffrées
   // Sécurité
   verrouillageMinutes: 5,                   // verrouillage automatique après ce temps sans utilisation
-  motDePasseMin: 8,                         // longueur minimale du mot de passe
+  motDePasseMin: 12,                        // longueur minimale d'un NOUVEAU mot de passe (les anciens restent valables)
   // Sauvegarde vers Cloudflare R2, par le worker du site (même adresse que le site).
   urlSauvegarde: '/api/backup',
   delaiSauvegardeAuto: 3000,                // ms après le dernier enregistrement
