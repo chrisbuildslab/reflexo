@@ -2,7 +2,7 @@
 // Only the ENCRYPTED packet is ever sent or exported: neither Cloudflare nor Apple can read it.
 
 import { CONFIG } from '../config.js';
-import { store, localPacket, saveFinished, afterSave } from './storage.js';
+import { store, save, localPacket, saveFinished, afterSave } from './storage.js';
 import { today } from './dates.js';
 
 // Date and result of the last backup (not sensitive).
@@ -48,6 +48,12 @@ export async function sendToCloud() {
   }
   if (!res.ok) { const e = responseError(res); setStatus({ cloudError: e.message, cloudAttempt: Date.now() }); throw e; }
   setStatus({ cloud: Date.now(), cloudError: '' });
+  if (!store.db.settings.cloudLinked) { store.db.settings.cloudLinked = true; save(); }
+}
+
+// Is there already a backup online? (true / false; throws on a wrong code or no connection)
+export async function cloudHasBackup() {
+  try { await fetchFromCloud(); return true; } catch (e) { if (e.message === 'empty') return false; throw e; }
 }
 
 export async function fetchFromCloud() {
@@ -60,10 +66,10 @@ export async function fetchFromCloud() {
   return res.text();
 }
 
-// Automatic backup: a few seconds after the last save.
+// Automatic backup: a few seconds after the last save, only once this device is linked to the online backup.
 let timer = null;
 afterSave(() => {
-  if (!cloudConfigured() || !store.db.settings.autoBackup) return;
+  if (!cloudConfigured() || !store.db.settings.autoBackup || !store.db.settings.cloudLinked) return;
   clearTimeout(timer);
   timer = setTimeout(() => { sendToCloud().catch(() => { /* recorded in the status */ }); }, CONFIG.autoBackupDelay);
 });

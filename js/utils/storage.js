@@ -4,7 +4,9 @@
 //   clients  : [{ id, name, birthDate, phone, email, reason, history, treatments, contraindications: [id] }]
 //   sessions : [{ id, clientId, date, reason, zones: { 'R:liver': 1..3 }, points: ['ST36'],
 //                 notes: { before, observations, reactions, advice } }]
-//   settings : { autoBackup: bool, backupKey: text }   (so the worker's secret code is encrypted too)
+//   settings : { autoBackup: bool, backupKey: text, cloudLinked: bool }   (encrypted too, like the rest)
+//              cloudLinked: this device's data IS the online backup (restored from it, or sent on purpose);
+//              until then nothing is sent automatically, so a new device cannot overwrite the backup.
 //
 // Life cycle:
 //   storageState()        'new' (no password yet) or 'locked'
@@ -29,7 +31,7 @@ const remove = k => { try { localStorage.removeItem(k); } catch (e) { /* ignored
 const normalize = db => {
   db.clients = db.clients || [];
   db.sessions = db.sessions || [];
-  db.settings = { autoBackup: true, backupKey: '', ...(db.settings || {}) };
+  db.settings = { autoBackup: true, backupKey: '', cloudLinked: false, ...(db.settings || {}) };
   return db;
 };
 
@@ -91,11 +93,11 @@ export async function changePassword(current, next) {
 }
 
 // Replaces all data (restore), then re-encrypts it with the current password.
-// This device's backup code is kept if the backup does not contain one.
-export async function replaceData(db) {
-  const backupKey = store.db.settings.backupKey;
+// This device's backup settings are kept. fromCloud: the data now matches the online backup.
+export async function replaceData(db, { fromCloud = false } = {}) {
+  const { backupKey, autoBackup, cloudLinked } = store.db.settings;
   store.db = normalize(db);
-  if (!store.db.settings.backupKey) store.db.settings.backupKey = backupKey;
+  store.db.settings = { backupKey, autoBackup, cloudLinked: cloudLinked || fromCloud };
   await writeData();
 }
 

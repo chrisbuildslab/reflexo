@@ -75,6 +75,8 @@ export const T = {
     auto: 'Sauvegarder automatiquement après chaque modification',
     now: 'Sauvegarder maintenant',
     sent: 'Sauvegarde envoyée.',
+    existingBackup: 'Une sauvegarde existe déjà en ligne, peut-être faite depuis un autre appareil. Pour retrouver vos données, touchez « Récupérer la sauvegarde en ligne ». Sinon, vous pouvez la remplacer par les données de cet appareil.',
+    confirmReplace: 'Confirmer : remplacer la sauvegarde en ligne',
     restoreCloud: 'Récupérer la sauvegarde en ligne',
     file: 'Fichier',
     fileHelp: 'Enregistrez une copie protégée dans Fichiers (iCloud Drive, clé USB…), ou récupérez-en une.',

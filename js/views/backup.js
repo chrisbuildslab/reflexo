@@ -4,7 +4,7 @@ import { T } from '../i18n/index.js';
 import { CONFIG } from '../config.js';
 import { store, save, changePassword, replaceData, resetToDemo } from '../utils/storage.js';
 import { decryptWithPassword, readPacket } from '../utils/crypto.js';
-import { status, sendToCloud, fetchFromCloud, exportToFile, readFile } from '../utils/backup.js';
+import { status, sendToCloud, fetchFromCloud, cloudHasBackup, exportToFile, readFile } from '../utils/backup.js';
 import { $, app, confirmButton } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
 import { icon } from '../components/icons.js';
@@ -41,11 +41,11 @@ function restoreForm(id) {
     <p class="muted" id="${id}-msg" role="status"></p></div>`;
 }
 
-async function restore(packet, password) {
+async function restore(packet, password, fromCloud) {
   if (!readPacket(packet)) throw new Error('packet');
   let object;
   try { ({ object } = await decryptWithPassword(packet, password)); } catch (e) { throw new Error('password'); }
-  await replaceData(object);
+  await replaceData(object, { fromCloud });
   return store.db.clients.length;
 }
 
@@ -100,12 +100,36 @@ export function showBackup() {
   const refreshStatus = () => { $('status').innerHTML = statusTile(); };
 
   // Online backup (R2)
-  $('save-code').onclick = () => { settings.backupKey = $('backup-code').value.trim(); save(); msg('cloud-msg', B.codeSaved); };
-  $('auto-backup').onchange = e => { settings.autoBackup = e.target.checked; save(); };
-  $('backup-now').onclick = async () => {
+  // Before the first send from this device: if a backup already exists online (e.g. made on another device),
+  // it is never replaced without asking.
+  const nowButton = $('backup-now');
+  const askBeforeReplacing = () => {
+    nowButton.dataset.confirmed = '1';
+    nowButton.textContent = B.confirmReplace;
+    msg('cloud-msg', B.existingBackup);
+  };
+  const send = async () => {
     msg('cloud-msg', '…');
     try { await sendToCloud(); msg('cloud-msg', B.sent); } catch (e) { msg('cloud-msg', errorText(e)); }
     refreshStatus();
+  };
+  $('save-code').onclick = async () => {
+    settings.backupKey = $('backup-code').value.trim();
+    save();
+    if (!settings.backupKey || settings.cloudLinked) { msg('cloud-msg', B.codeSaved); return; }
+    msg('cloud-msg', '…');
+    try { if (await cloudHasBackup()) askBeforeReplacing(); else await send(); }
+    catch (e) { msg('cloud-msg', errorText(e)); }
+  };
+  $('auto-backup').onchange = e => { settings.autoBackup = e.target.checked; save(); };
+  nowButton.onclick = async () => {
+    if (!settings.cloudLinked && !nowButton.dataset.confirmed && settings.backupKey) {
+      msg('cloud-msg', '…');
+      try { if (await cloudHasBackup()) { askBeforeReplacing(); return; } } catch (e) { msg('cloud-msg', errorText(e)); return; }
+    }
+    await send();
+    delete nowButton.dataset.confirmed;
+    nowButton.innerHTML = `${icon('cloud')} ${B.now}`;
   };
   let cloudPacket = null;
   $('restore-cloud').onclick = async () => {
@@ -114,7 +138,7 @@ export function showBackup() {
     catch (e) { msg('cloud-msg', errorText(e)); }
   };
   $('restore-cloud-form-ok').onclick = async () => {
-    try { const n = await restore(cloudPacket, $('restore-cloud-form-password').value); $('restore-cloud-form').hidden = true; msg('cloud-msg', B.restored(n)); }
+    try { const n = await restore(cloudPacket, $('restore-cloud-form-password').value, true); $('restore-cloud-form').hidden = true; msg('cloud-msg', B.restored(n)); }
     catch (e) { msg('restore-cloud-form-msg', errorText(e)); }
   };
 
@@ -132,7 +156,7 @@ export function showBackup() {
     msg('file-msg', f.name); $('restore-file-form').hidden = false; $('restore-file-form-password').focus();
   };
   $('restore-file-form-ok').onclick = async () => {
-    try { const n = await restore(filePacket, $('restore-file-form-password').value); $('restore-file-form').hidden = true; msg('file-msg', B.restored(n)); }
+    try { const n = await restore(filePacket, $('restore-file-form-password').value, false); $('restore-file-form').hidden = true; msg('file-msg', B.restored(n)); }
     catch (e) { msg('restore-file-form-msg', errorText(e)); }
   };
 
