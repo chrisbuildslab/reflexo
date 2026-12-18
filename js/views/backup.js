@@ -1,149 +1,149 @@
-// Écran « Sauvegarde et sécurité » : statut, Cloudflare R2, fichier (iCloud Drive), mot de passe, verrouillage.
+// "Backup and security" screen: status, Cloudflare R2, file (iCloud Drive), password, lock.
 
 import { T } from '../i18n/index.js';
 import { CONFIG } from '../config.js';
-import { store, enregistrer, changerMotDePasse, remplacerDonnees, reinitialiser } from '../utils/storage.js';
-import { dechiffrerAvecMotDePasse, lirePaquet } from '../utils/crypto.js';
-import { statut, envoyerR2, recupererR2, exporterFichier, lireFichier } from '../utils/backup.js';
-import { $, app, boutonConfirme } from '../utils/dom.js';
+import { store, save, changePassword, replaceData, resetToDemo } from '../utils/storage.js';
+import { decryptWithPassword, readPacket } from '../utils/crypto.js';
+import { status, sendToCloud, fetchFromCloud, exportToFile, readFile } from '../utils/backup.js';
+import { $, app, confirmButton } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
-import { icone } from '../components/icons.js';
+import { icon } from '../components/icons.js';
 
-const S = T.sauvegarde, V = T.verrou;
-const texteErreur = e => S.erreurs[String(e && e.message).split(' ')[0]] || S.erreurs.serveur;
+const B = T.backup, L = T.lock;
+const errorText = e => B.errors[String(e && e.message).split(' ')[0]] || B.errors.server;
 
-// Le verrouillage est fourni par app.js (pour revenir à l'écran de verrouillage).
-let verrouillerApp = () => {};
-export const brancherVerrouillage = f => { verrouillerApp = f; };
+// Locking is provided by app.js (to go back to the lock screen).
+let lockApp = () => {};
+export const setLockHandler = f => { lockApp = f; };
 
-function tuileStatut() {
-  const s = statut(), maintenant = Date.now();
-  if (s.r2Erreur && (!s.r2 || s.r2Tentative > s.r2)) {
-    return `<div class="tuile large" style="background:var(--alerte);color:var(--alerte-texte)">${icone('alerte')}
-      <span><span class="tuile-titre">${S.erreurTitre}</span><br><span class="tuile-sous">${esc(texteErreur({ message: s.r2Erreur }))}</span></span></div>`;
+function statusTile() {
+  const s = status(), now = Date.now();
+  if (s.cloudError && (!s.cloud || s.cloudAttempt > s.cloud)) {
+    return `<div class="tile large" style="background:var(--alert);color:var(--alert-ink)">${icon('alert')}
+      <span><span class="tile-title">${B.errorTitle}</span><br><span class="tile-sub">${esc(errorText({ message: s.cloudError }))}</span></span></div>`;
   }
-  const derniere = Math.max(s.r2 || 0, s.fichier || 0);
-  if (!derniere) {
-    return `<div class="tuile large" style="background:var(--card);color:var(--ink)">${icone('nuage')}
-      <span><span class="tuile-titre">${S.jamais}</span><br><span class="tuile-sous">${S.jamaisAide}</span></span></div>`;
+  const last = Math.max(s.cloud || 0, s.file || 0);
+  if (!last) {
+    return `<div class="tile large" style="background:var(--card);color:var(--ink)">${icon('cloud')}
+      <span><span class="tile-title">${B.never}</span><br><span class="tile-sub">${B.neverHelp}</span></span></div>`;
   }
-  return `<div class="tuile large menthe">${icone('nuage')}
-    <span><span class="tuile-titre">${S.aJour}</span><br><span class="tuile-sous">${S.derniere(S.ilYa(maintenant - derniere))}${s.r2 >= (s.fichier || 0) ? S.enLigne : ''}</span></span></div>`;
+  return `<div class="tile large mint">${icon('cloud')}
+    <span><span class="tile-title">${B.upToDate}</span><br><span class="tile-sub">${B.last(B.ago(now - last))}${s.cloud >= (s.file || 0) ? B.online : ''}</span></span></div>`;
 }
 
-// Formulaire de restauration commun (R2 ou fichier) : mot de passe de la sauvegarde + confirmation.
-function formulaireRestauration(id) {
+// Shared restore form (R2 or file): password of the backup + confirmation.
+function restoreForm(id) {
   return `<div id="${id}" class="card" style="background:var(--surf);margin-top:10px" hidden>
-    <p class="attention" style="margin:0 0 8px;font-weight:600">${S.restaurerAttention}</p>
-    <label for="${id}-mdp">${S.restaurerAide}</label>
-    <input id="${id}-mdp" type="password" autocomplete="current-password">
-    <button class="pri" id="${id}-ok" style="margin-top:10px">${S.confirmerRestaurer}</button>
-    <p class="mut" id="${id}-msg" role="status"></p></div>`;
+    <p class="warning" style="margin:0 0 8px;font-weight:600">${B.restoreWarning}</p>
+    <label for="${id}-password">${B.restoreHelp}</label>
+    <input id="${id}-password" type="password" autocomplete="current-password">
+    <button class="pri" id="${id}-ok" style="margin-top:10px">${B.confirmRestore}</button>
+    <p class="muted" id="${id}-msg" role="status"></p></div>`;
 }
 
-async function restaurer(paquet, motDePasse) {
-  if (!lirePaquet(paquet)) throw new Error('paquet');
-  let objet;
-  try { ({ objet } = await dechiffrerAvecMotDePasse(paquet, motDePasse)); } catch (e) { throw new Error('motDePasse'); }
-  await remplacerDonnees(objet);
-  return objet.clients ? objet.clients.length : 0;
+async function restore(packet, password) {
+  if (!readPacket(packet)) throw new Error('packet');
+  let object;
+  try { ({ object } = await decryptWithPassword(packet, password)); } catch (e) { throw new Error('password'); }
+  await replaceData(object);
+  return store.db.clients.length;
 }
 
-export function afficherSauvegarde() {
-  const r = store.db.reglages;
+export function showBackup() {
+  const settings = store.db.settings;
   app().innerHTML = `
-    <a class="back" href="#clients">${icone('retour')}${S.retour}</a>
-    <div class="pagehead"><h1>${S.titre}</h1></div>
-    <div id="statut">${tuileStatut()}</div>
+    <a class="back" href="#clients">${icon('back')}${B.back}</a>
+    <div class="pagehead"><h1>${B.title}</h1></div>
+    <div id="status">${statusTile()}</div>
 
-    <h2 class="section">${S.r2}</h2>
+    <h2 class="section">${B.cloud}</h2>
     <div class="card">
-      <p class="mut" style="margin-top:0">${S.r2Aide}</p>
-      <label for="cle">${S.cleSecrete}</label>
-      <div class="row" style="flex-wrap:nowrap"><input id="cle" type="password" autocomplete="off" placeholder="${S.cleExemple}" value="${esc(r.cleR2)}"><button id="cleok" style="background:var(--surf);flex:none">${S.enregistrerCle}</button></div>
-      <label class="case"><input type="checkbox" id="auto" ${r.sauvegardeAuto ? 'checked' : ''}> ${S.auto}</label>
+      <p class="muted" style="margin-top:0">${B.cloudHelp}</p>
+      <label for="backup-code">${B.code}</label>
+      <div class="row" style="flex-wrap:nowrap"><input id="backup-code" type="password" autocomplete="off" placeholder="${B.codePlaceholder}" value="${esc(settings.backupKey)}"><button id="save-code" style="background:var(--surf);flex:none">${B.saveCode}</button></div>
+      <label class="checkbox"><input type="checkbox" id="auto-backup" ${settings.autoBackup ? 'checked' : ''}> ${B.auto}</label>
       <div class="row" style="margin-top:14px">
-        <button class="pri" id="r2go">${icone('nuage')} ${S.maintenant}</button>
-        <button id="r2rest" style="background:var(--surf)">${S.restaurerR2}</button>
+        <button class="pri" id="backup-now">${icon('cloud')} ${B.now}</button>
+        <button id="restore-cloud" style="background:var(--surf)">${B.restoreCloud}</button>
       </div>
-      <p class="mut" id="r2msg" role="status"></p>
-      ${formulaireRestauration('rr2')}
+      <p class="muted" id="cloud-msg" role="status"></p>
+      ${restoreForm('restore-cloud-form')}
     </div>
 
-    <h2 class="section">${S.fichier}</h2>
+    <h2 class="section">${B.file}</h2>
     <div class="card">
-      <p class="mut" style="margin-top:0">${S.fichierAide}</p>
+      <p class="muted" style="margin-top:0">${B.fileHelp}</p>
       <div class="row">
-        <button class="pri" id="fexp">${icone('fichier')} ${S.exporter}</button>
-        <label class="bouton-fichier" for="fimp">${S.importer}</label><input id="fimp" type="file" accept=".json,application/json" class="sr-only">
+        <button class="pri" id="export-file">${icon('file')} ${B.exportFile}</button>
+        <label class="file-button" for="import-file">${B.importFile}</label><input id="import-file" type="file" accept=".json,application/json" class="sr-only">
       </div>
-      <p class="mut" id="fmsg" role="status"></p>
-      ${formulaireRestauration('rfi')}
+      <p class="muted" id="file-msg" role="status"></p>
+      ${restoreForm('restore-file-form')}
     </div>
 
-    <h2 class="section">${S.securite}</h2>
+    <h2 class="section">${B.security}</h2>
     <div class="card">
-      <h3 style="margin-bottom:8px">${S.changerMdp}</h3>
+      <h3 style="margin-bottom:8px">${B.changePassword}</h3>
       <div class="grid">
-        <div><label for="m0">${S.actuel}</label><input id="m0" type="password" autocomplete="current-password"></div>
-        <div><label for="m1">${S.nouveau}</label><input id="m1" type="password" autocomplete="new-password"></div>
-        <div><label for="m2">${V.confirmer}</label><input id="m2" type="password" autocomplete="new-password"></div>
+        <div><label for="pw-current">${B.current}</label><input id="pw-current" type="password" autocomplete="current-password"></div>
+        <div><label for="pw-new">${B.newPassword}</label><input id="pw-new" type="password" autocomplete="new-password"></div>
+        <div><label for="pw-confirm">${L.confirm}</label><input id="pw-confirm" type="password" autocomplete="new-password"></div>
       </div>
-      <div class="row" style="margin-top:12px"><button class="pri" id="mok">${S.changerMdp}</button><span class="mut" id="mmsg" role="status"></span></div>
-      <button class="large" id="lock" style="margin-top:16px;background:var(--surf)">${icone('cadenas')} ${S.verrouiller}</button>
+      <div class="row" style="margin-top:12px"><button class="pri" id="change-password">${B.changePassword}</button><span class="muted" id="password-msg" role="status"></span></div>
+      <button class="large" id="lock-now" style="margin-top:16px;background:var(--surf)">${icon('lock')} ${B.lockNow}</button>
     </div>
 
-    <h2 class="section">${S.danger}</h2>
-    <button id="rst">${S.reinitialiser}</button>`;
+    <h2 class="section">${B.demo}</h2>
+    <button id="reset-demo">${B.resetToDemo}</button>`;
 
   const msg = (id, t) => { $(id).textContent = t; };
-  const majStatut = () => { $('statut').innerHTML = tuileStatut(); };
+  const refreshStatus = () => { $('status').innerHTML = statusTile(); };
 
-  // R2
-  $('cleok').onclick = () => { r.cleR2 = $('cle').value.trim(); enregistrer(); msg('r2msg', S.cleEnregistree); };
-  $('auto').onchange = e => { r.sauvegardeAuto = e.target.checked; enregistrer(); };
-  $('r2go').onclick = async () => {
-    msg('r2msg', '…');
-    try { await envoyerR2(); msg('r2msg', S.envoyee); } catch (e) { msg('r2msg', texteErreur(e)); }
-    majStatut();
+  // Online backup (R2)
+  $('save-code').onclick = () => { settings.backupKey = $('backup-code').value.trim(); save(); msg('cloud-msg', B.codeSaved); };
+  $('auto-backup').onchange = e => { settings.autoBackup = e.target.checked; save(); };
+  $('backup-now').onclick = async () => {
+    msg('cloud-msg', '…');
+    try { await sendToCloud(); msg('cloud-msg', B.sent); } catch (e) { msg('cloud-msg', errorText(e)); }
+    refreshStatus();
   };
-  let paquetR2 = null;
-  $('r2rest').onclick = async () => {
-    msg('r2msg', '…');
-    try { paquetR2 = await recupererR2(); msg('r2msg', ''); $('rr2').hidden = false; $('rr2-mdp').focus(); }
-    catch (e) { msg('r2msg', texteErreur(e)); }
+  let cloudPacket = null;
+  $('restore-cloud').onclick = async () => {
+    msg('cloud-msg', '…');
+    try { cloudPacket = await fetchFromCloud(); msg('cloud-msg', ''); $('restore-cloud-form').hidden = false; $('restore-cloud-form-password').focus(); }
+    catch (e) { msg('cloud-msg', errorText(e)); }
   };
-  $('rr2-ok').onclick = async () => {
-    try { const n = await restaurer(paquetR2, $('rr2-mdp').value); $('rr2').hidden = true; msg('r2msg', S.restauree(n)); }
-    catch (e) { msg('rr2-msg', texteErreur(e)); }
+  $('restore-cloud-form-ok').onclick = async () => {
+    try { const n = await restore(cloudPacket, $('restore-cloud-form-password').value); $('restore-cloud-form').hidden = true; msg('cloud-msg', B.restored(n)); }
+    catch (e) { msg('restore-cloud-form-msg', errorText(e)); }
   };
 
-  // Fichier
-  $('fexp').onclick = async () => {
-    try { const r2 = await exporterFichier(); if (r2 !== 'annule') majStatut(); } catch (e) { msg('fmsg', texteErreur(e)); }
+  // File
+  $('export-file').onclick = async () => {
+    try { const result = await exportToFile(); if (result !== 'cancelled') refreshStatus(); } catch (e) { msg('file-msg', errorText(e)); }
   };
-  let paquetFichier = null;
-  $('fimp').onchange = async e => {
+  let filePacket = null;
+  $('import-file').onchange = async e => {
     const f = e.target.files[0];
     if (!f) return;
-    paquetFichier = await lireFichier(f);
+    filePacket = await readFile(f);
     e.target.value = '';
-    if (!lirePaquet(paquetFichier)) { msg('fmsg', S.erreurs.paquet); return; }
-    msg('fmsg', f.name); $('rfi').hidden = false; $('rfi-mdp').focus();
+    if (!readPacket(filePacket)) { msg('file-msg', B.errors.packet); return; }
+    msg('file-msg', f.name); $('restore-file-form').hidden = false; $('restore-file-form-password').focus();
   };
-  $('rfi-ok').onclick = async () => {
-    try { const n = await restaurer(paquetFichier, $('rfi-mdp').value); $('rfi').hidden = true; msg('fmsg', S.restauree(n)); }
-    catch (e) { msg('rfi-msg', texteErreur(e)); }
+  $('restore-file-form-ok').onclick = async () => {
+    try { const n = await restore(filePacket, $('restore-file-form-password').value); $('restore-file-form').hidden = true; msg('file-msg', B.restored(n)); }
+    catch (e) { msg('restore-file-form-msg', errorText(e)); }
   };
 
-  // Mot de passe
-  $('mok').onclick = async () => {
-    const [a, n1, n2] = ['m0', 'm1', 'm2'].map(i => $(i).value);
-    if (n1.length < CONFIG.motDePasseMin) return msg('mmsg', V.tropCourt(CONFIG.motDePasseMin));
-    if (n1 !== n2) return msg('mmsg', V.differents);
-    try { await changerMotDePasse(a, n1); ['m0', 'm1', 'm2'].forEach(i => { $(i).value = ''; }); msg('mmsg', S.mdpChange); }
-    catch (e) { msg('mmsg', V.incorrect); }
+  // Password
+  $('change-password').onclick = async () => {
+    const [current, next, confirm] = ['pw-current', 'pw-new', 'pw-confirm'].map(i => $(i).value);
+    if (next.length < CONFIG.minPasswordLength) return msg('password-msg', L.tooShort(CONFIG.minPasswordLength));
+    if (next !== confirm) return msg('password-msg', L.mismatch);
+    try { await changePassword(current, next); ['pw-current', 'pw-new', 'pw-confirm'].forEach(i => { $(i).value = ''; }); msg('password-msg', B.passwordChanged); }
+    catch (e) { msg('password-msg', L.wrong); }
   };
-  $('lock').onclick = () => verrouillerApp();
-  boutonConfirme('rst', S.confirmerReinit, async () => { await reinitialiser(); afficherSauvegarde(); });
+  $('lock-now').onclick = () => lockApp();
+  confirmButton('reset-demo', B.confirmReset, async () => { await resetToDemo(); showBackup(); });
 }

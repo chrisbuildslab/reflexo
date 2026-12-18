@@ -1,53 +1,53 @@
-// Formes géométriques des dessins (coordonnées du dessin du pied : 200 × 470).
-// Utilisées pour décrire les zones dans js/data/, puis pour les dessiner en SVG.
+// Geometric shapes of the drawings (foot drawing coordinates: 200 × 470).
+// Used to describe the zones in js/data/, then to draw them as SVG.
 
-export const rect = (x, y, l, h) => ({ type: 'rect', x, y, l, h });
+export const rect = (x, y, w, h) => ({ type: 'rect', x, y, w, h });
 export const ellipse = (cx, cy, rx, ry) => ({ type: 'ellipse', cx, cy, rx, ry });
-export const cercle = (cx, cy, r) => ({ type: 'cercle', cx, cy, r });
-export const trace = d => ({ type: 'trace', d });     // ligne (colonne vertébrale, uretère, nerf…)
-export const chemin = d => ({ type: 'chemin', d });   // surface au contour libre (tracé SVG fermé)
+export const circle = (cx, cy, r) => ({ type: 'circle', cx, cy, r });
+export const line = d => ({ type: 'line', d });   // stroke (spine, ureter, nerve…)
+export const path = d => ({ type: 'path', d });   // free-form area (closed SVG path)
 
-// Rectangle englobant d'un tracé SVG (d'après ses coordonnées ; suffisant pour nos courbes).
-const englobants = new Map();
-function englobant(d) {
-  if (!englobants.has(d)) {
+// Bounding box of an SVG path (from its coordinates; good enough for our curves).
+const boxes = new Map();
+function boundingBox(d) {
+  if (!boxes.has(d)) {
     const n = (d.match(/-?\d+(\.\d+)?/g) || []).map(Number);
     const xs = n.filter((_, i) => i % 2 === 0), ys = n.filter((_, i) => i % 2 === 1);
-    englobants.set(d, { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
+    boxes.set(d, { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) });
   }
-  return englobants.get(d);
+  return boxes.get(d);
 }
 
-// Surface approximative, pour dessiner les petites zones par-dessus les grandes.
-export function surface(f) {
-  if (f.type === 'rect') return f.l * f.h;
-  if (f.type === 'ellipse') return Math.PI * f.rx * f.ry;
-  if (f.type === 'cercle') return Math.PI * f.r * f.r;
-  if (f.type === 'chemin') { const b = englobant(f.d); return (b.x1 - b.x0) * (b.y1 - b.y0) * 0.75; }
+// Approximate area, to draw small zones on top of large ones.
+export function area(s) {
+  if (s.type === 'rect') return s.w * s.h;
+  if (s.type === 'ellipse') return Math.PI * s.rx * s.ry;
+  if (s.type === 'circle') return Math.PI * s.r * s.r;
+  if (s.type === 'path') { const b = boundingBox(s.d); return (b.x1 - b.x0) * (b.y1 - b.y0) * 0.75; }
   return 0;
 }
 
-// Centre de la forme, pour y écrire un nom.
-export function centre(f) {
-  if (f.type === 'rect') return [f.x + f.l / 2, f.y + f.h / 2];
-  if (f.type === 'chemin') { const b = englobant(f.d); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; }
-  if (f.type === 'trace') return [0, 0];
-  return [f.cx, f.cy];
+// Centre of the shape, to write a name there.
+export function center(s) {
+  if (s.type === 'rect') return [s.x + s.w / 2, s.y + s.h / 2];
+  if (s.type === 'path') { const b = boundingBox(s.d); return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2]; }
+  if (s.type === 'line') return [0, 0];
+  return [s.cx, s.cy];
 }
 
-// Le point (x, y) est-il dans la forme ? (pour un chemin : dans son rectangle englobant)
-export function contient(f, x, y) {
-  if (f.type === 'rect') return x >= f.x && x <= f.x + f.l && y >= f.y && y <= f.y + f.h;
-  if (f.type === 'ellipse') return ((x - f.cx) / f.rx) ** 2 + ((y - f.cy) / f.ry) ** 2 <= 1;
-  if (f.type === 'cercle') return (x - f.cx) ** 2 + (y - f.cy) ** 2 <= f.r ** 2;
-  if (f.type === 'chemin') { const b = englobant(f.d); return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; }
+// Is the point (x, y) inside the shape? (for a path: inside its bounding box)
+export function contains(s, x, y) {
+  if (s.type === 'rect') return x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h;
+  if (s.type === 'ellipse') return ((x - s.cx) / s.rx) ** 2 + ((y - s.cy) / s.ry) ** 2 <= 1;
+  if (s.type === 'circle') return (x - s.cx) ** 2 + (y - s.cy) ** 2 <= s.r ** 2;
+  if (s.type === 'path') { const b = boundingBox(s.d); return x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1; }
   return false;
 }
 
-// Élément SVG de la forme, avec des attributs en plus.
-export function svgForme(f, attrs = '') {
-  if (f.type === 'rect') return `<rect x="${f.x}" y="${f.y}" width="${f.l}" height="${f.h}" rx="6" ${attrs}/>`;
-  if (f.type === 'ellipse') return `<ellipse cx="${f.cx}" cy="${f.cy}" rx="${f.rx}" ry="${f.ry}" ${attrs}/>`;
-  if (f.type === 'cercle') return `<circle cx="${f.cx}" cy="${f.cy}" r="${f.r}" ${attrs}/>`;
-  return `<path d="${f.d}" ${attrs}/>`;
+// SVG element for the shape, with extra attributes.
+export function shapeSvg(s, attrs = '') {
+  if (s.type === 'rect') return `<rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="6" ${attrs}/>`;
+  if (s.type === 'ellipse') return `<ellipse cx="${s.cx}" cy="${s.cy}" rx="${s.rx}" ry="${s.ry}" ${attrs}/>`;
+  if (s.type === 'circle') return `<circle cx="${s.cx}" cy="${s.cy}" r="${s.r}" ${attrs}/>`;
+  return `<path d="${s.d}" ${attrs}/>`;
 }

@@ -1,13 +1,13 @@
-// Position des points MTC sur les dessins du pied (pied droit, repère 200 × 470).
-// vue : 'dessus' ou 'plante'. Le code doit exister dans js/data/meridians.js.
-// etiquette (facultatif) : où écrire le code par rapport au point — 'droite' (défaut à gauche du dessin), 'gauche', 'dessus', 'dessous'.
+// Position of TCM points on the foot drawings (right foot, 200 × 470 frame).
+// view: 'top' or 'sole'. The code must exist in js/data/meridians.js.
+// label (optional): where to write the code relative to the point — 'right' (default on the left of the drawing), 'left', 'above', 'below'.
 
-export const POINTS_PIED = [
-  { code: 'LR2',   vue: 'dessus', x: 84, y: 108, etiquette: 'gauche' },
-  { code: 'LR3',   vue: 'dessus', x: 88, y: 160 },
-  { code: 'ST44',  vue: 'dessus', x: 117, y: 110, etiquette: 'dessous' },
-  { code: 'GB41',  vue: 'dessus', x: 158, y: 182, etiquette: 'gauche' },
-  { code: 'SP3',   vue: 'dessus', x: 24, y: 160 },
-  { code: 'BL67',  vue: 'dessus', x: 186, y: 100, etiquette: 'dessus' },
-  { code: 'KI1',  vue: 'plante', x: 108, y: 140 },
+export const FOOT_POINTS = [
+  { code: 'LR2',  view: 'top',  x: 84, y: 108, label: 'left' },
+  { code: 'LR3',  view: 'top',  x: 88, y: 160 },
+  { code: 'ST44', view: 'top',  x: 117, y: 110, label: 'below' },
+  { code: 'GB41', view: 'top',  x: 158, y: 182, label: 'left' },
+  { code: 'SP3',  view: 'top',  x: 24, y: 160 },
+  { code: 'BL67', view: 'top',  x: 186, y: 100, label: 'above' },
+  { code: 'KI1',  view: 'sole', x: 108, y: 140 },
 ];

@@ -1,12 +1,12 @@
-// Tirages au hasard (révision).
+// Random draws (quiz).
 
-export const melanger = liste => {
-  const a = liste.slice();
+export const shuffle = list => {
+  const a = list.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 };
-export const auHasard = liste => liste[Math.floor(Math.random() * liste.length)];
+export const pickOne = list => list[Math.floor(Math.random() * list.length)];
 
-// La bonne réponse et trois autres, différentes, mélangées.
-export const choix = (bonne, candidats) =>
-  melanger([bonne, ...melanger([...new Set(candidats.filter(x => x !== bonne))]).slice(0, 3)]);
+// The right answer and three other, distinct ones, shuffled.
+export const choices = (right, candidates) =>
+  shuffle([right, ...shuffle([...new Set(candidates.filter(x => x !== right))]).slice(0, 3)]);

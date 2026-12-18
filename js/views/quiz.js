@@ -1,69 +1,72 @@
-// Écran « Révision » : questions sur les zones réflexes et la MTC.
-// Pour ajouter un type de question : écrire une fonction qui renvoie
-// { question, figure?, reponses, bonne, explication } et l'ajouter à QUESTIONS_MTC ou QUESTIONS_REFLEXO.
+// "Quiz" screen: questions on reflex zones and TCM.
+// To add a question type: write a function that returns
+// { question, figure?, answers, right, explanation } and add it to TCM_QUESTIONS or REFLEXOLOGY_QUESTIONS.
 
 import { T } from '../i18n/index.js';
-import { MERIDIENS, POINTS, ELEMENTS } from '../data/meridians.js';
-import { ZONES_PIED } from '../data/foot-zones.js';
+import { MERIDIANS, POINTS, ELEMENTS, elementName } from '../data/meridians.js';
+import { FOOT_ZONES } from '../data/foot-zones.js';
 import { $, $$, app } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
-import { auHasard, choix } from '../utils/random.js';
-import { deuxPieds, zonesTriees, cleZone } from '../components/foot.js';
+import { pickOne, choices } from '../utils/random.js';
+import { bothFeet, sortedZones, zoneKey } from '../components/foot.js';
 
-const R = T.revision;
-const meridiensHoraires = () => MERIDIENS.filter(m => m.heures);
+const Q = T.quiz;
+const clockMeridians = () => MERIDIANS.filter(m => m.hours);
 
-const QUESTIONS_REFLEXO = [
+const REFLEXOLOGY_QUESTIONS = [
   () => {
-    const cote = auHasard(['G', 'D']), z = auHasard(zonesTriees(cote));
-    const noms = [...ZONES_PIED.G, ...ZONES_PIED.D].map(x => x.nom);
-    return { question: R.qZone, figure: deuxPieds({}, { surbrillance: cleZone(cote, z.id), sansNoms: true }),
-      reponses: choix(z.nom, noms), bonne: z.nom, explication: R.exZone(z.nom.toLowerCase(), T.pied[cote]) };
+    const side = pickOne(['L', 'R']), z = pickOne(sortedZones(side));
+    const names = [...FOOT_ZONES.L, ...FOOT_ZONES.R].map(x => x.name);
+    return { question: Q.qZone, figure: bothFeet({}, { highlight: zoneKey(side, z.id), noLabels: true }),
+      answers: choices(z.name, names), right: z.name, explanation: Q.aZone(z.name.toLowerCase(), T.foot[side]) };
   },
 ];
 
-const QUESTIONS_MTC = [
-  () => { const p = auHasard(POINTS); return { question: R.qLoc(p.code), reponses: choix(p.loc, POINTS.map(x => x.loc)), bonne: p.loc, explication: R.exLoc(p) }; },
-  () => { const p = auHasard(POINTS); return { question: R.qCode(p.nom), reponses: choix(p.code, POINTS.map(x => x.code)), bonne: p.code, explication: R.exCode(p) }; },
-  () => { const m = auHasard(meridiensHoraires()); return { question: R.qElement(m), reponses: choix(m.element, Object.keys(ELEMENTS)), bonne: m.element, explication: R.exElement(m) }; },
+const TCM_QUESTIONS = [
+  () => { const p = pickOne(POINTS); return { question: Q.qLocation(p.code), answers: choices(p.location, POINTS.map(x => x.location)), right: p.location, explanation: Q.aLocation(p) }; },
+  () => { const p = pickOne(POINTS); return { question: Q.qCode(p.name), answers: choices(p.code, POINTS.map(x => x.code)), right: p.code, explanation: Q.aCode(p) }; },
   () => {
-    const ms = meridiensHoraires(), m = auHasard(ms), h = T.atlas.heures(m.heures);
-    return { question: R.qHeure(m), reponses: choix(h, ms.map(x => T.atlas.heures(x.heures))), bonne: h, explication: R.exHeure(m, h) };
+    const m = pickOne(clockMeridians()), element = elementName(m);
+    return { question: Q.qElement(m), answers: choices(element, Object.values(ELEMENTS).map(e => e.name)), right: element, explanation: Q.aElement(m, element) };
+  },
+  () => {
+    const ms = clockMeridians(), m = pickOne(ms), h = T.atlas.hours(m.hours);
+    return { question: Q.qHours(m), answers: choices(h, ms.map(x => T.atlas.hours(x.hours))), right: h, explanation: Q.aHours(m, h) };
   },
 ];
 
-// Mode mélangé : deux fois plus de questions de réflexologie que de MTC.
-function nouvelleQuestion(mode) {
-  const famille = mode === 'mix' ? auHasard(['r', 'r', 'm']) : mode;
-  return auHasard(famille === 'r' ? QUESTIONS_REFLEXO : QUESTIONS_MTC)();
+// Mixed mode: twice as many reflexology questions as TCM ones.
+function newQuestion(mode) {
+  const family = mode === 'mixed' ? pickOne(['reflexology', 'reflexology', 'tcm']) : mode;
+  return pickOne(family === 'reflexology' ? REFLEXOLOGY_QUESTIONS : TCM_QUESTIONS)();
 }
 
-let etat = { mode: 'mix', justes: 0, total: 0, q: null, repondu: false, choisi: null };
+let state = { mode: 'mixed', right: 0, total: 0, q: null, answered: false, picked: null };
 
-// Score de la session en cours (affiché sur l'accueil).
-export const scoreRevision = () => ({ justes: etat.justes, total: etat.total });
+// Score of the current session (shown on the home screen).
+export const quizScore = () => ({ right: state.right, total: state.total });
 
-export function afficherRevision() {
-  if (!etat.q) { etat.q = nouvelleQuestion(etat.mode); etat.repondu = false; }
-  const q = etat.q;
-  const classe = (r, i) => !etat.repondu ? '' : r === q.bonne ? 'juste' : etat.choisi === i ? 'faux' : 'autre';
+export function showQuiz() {
+  if (!state.q) { state.q = newQuestion(state.mode); state.answered = false; }
+  const q = state.q;
+  const cls = (a, i) => !state.answered ? '' : a === q.right ? 'correct' : state.picked === i ? 'wrong' : 'other';
 
   app().innerHTML = `
-    <div class="pagehead"><h1>${R.titre}</h1><span class="chip jaune" style="margin:0;font-weight:700">${R.score}${etat.justes} / ${etat.total}</span></div>
-    <div class="segments" role="group">${Object.entries(R.modes).map(([k, nom]) => `<button class="${etat.mode === k ? 'on' : ''}" data-qm="${k}" aria-pressed="${etat.mode === k}">${nom}</button>`).join('')}</div>
+    <div class="pagehead"><h1>${Q.title}</h1><span class="chip yellow" style="margin:0;font-weight:700">${Q.score}${state.right} / ${state.total}</span></div>
+    <div class="segments" role="group">${Object.entries(Q.modes).map(([k, name]) => `<button class="${state.mode === k ? 'on' : ''}" data-quiz-mode="${k}" aria-pressed="${state.mode === k}">${name}</button>`).join('')}</div>
     <div class="card"><h2>${esc(q.question)}</h2>${q.figure ? `<div style="margin:8px 0 14px;background:var(--surf);border-radius:14px;padding:10px">${q.figure}</div>` : ''}
-      <div class="reponses">${q.reponses.map((r, i) => `<button data-o="${i}" class="${classe(r, i)}" ${etat.repondu ? 'disabled' : ''}>${esc(r)}</button>`).join('')}</div>
-      ${etat.repondu ? `<p style="margin:16px 0 10px"><strong>${q.reponses[etat.choisi] === q.bonne ? R.exact : R.faux}</strong> ${esc(q.explication)}</p><button class="pri large" id="nx">${R.suivante}</button>` : ''}
+      <div class="answers">${q.answers.map((a, i) => `<button data-answer="${i}" class="${cls(a, i)}" ${state.answered ? 'disabled' : ''}>${esc(a)}</button>`).join('')}</div>
+      ${state.answered ? `<p style="margin:16px 0 10px"><strong>${q.answers[state.picked] === q.right ? Q.right : Q.wrong}</strong> ${esc(q.explanation)}</p><button class="pri large" id="next-question">${Q.next}</button>` : ''}
     </div>
-    <p class="sample">${T.commun.schematique}</p>`;
+    <p class="sample">${T.common.schematic}</p>`;
 
-  $$('[data-qm]').forEach(b => b.onclick = () => { etat = { mode: b.dataset.qm, justes: 0, total: 0, q: null }; afficherRevision(); });
-  $$('[data-o]').forEach(b => b.onclick = () => {
-    if (etat.repondu) return;
-    etat.choisi = +b.dataset.o; etat.repondu = true; etat.total++;
-    if (q.reponses[etat.choisi] === q.bonne) etat.justes++;
-    afficherRevision();
+  $$('[data-quiz-mode]').forEach(b => b.onclick = () => { state = { mode: b.dataset.quizMode, right: 0, total: 0, q: null }; showQuiz(); });
+  $$('[data-answer]').forEach(b => b.onclick = () => {
+    if (state.answered) return;
+    state.picked = +b.dataset.answer; state.answered = true; state.total++;
+    if (q.answers[state.picked] === q.right) state.right++;
+    showQuiz();
   });
-  const nx = $('nx');
-  if (nx) nx.onclick = () => { etat.q = null; afficherRevision(); };
+  const next = $('next-question');
+  if (next) next.onclick = () => { state.q = null; showQuiz(); };
 }

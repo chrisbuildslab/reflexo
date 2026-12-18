@@ -27,18 +27,19 @@ python3 -m http.server 8000
 |---|---|
 | Couleurs, polices, tailles | `css/theme.css` |
 | Un texte de l'interface | `js/i18n/fr.js` |
-| Une zone réflexe (position, nom, système) | `js/data/foot-zones.js` (formes `chemin('M… Z')`, lignes `trace('M…')`) |
+| Une zone réflexe (position, nom, système) | `js/data/foot-zones.js` (formes `path('M… Z')`, lignes `line('M…')`) |
 | Le dessin du pied | `js/data/foot-outlines.js` |
 | Un méridien ou un point MTC | `js/data/meridians.js` |
 | La position d'un point sur le pied | `js/data/foot-points.js` |
 | Contre-indications, mots des notes | `js/data/practice.js` |
 | Clients de démonstration | `js/data/demo.js` |
-| Style de carte (trait fin / coloré), couleurs de sensibilité | `js/config.js` |
-| Messages de sauvegarde, verrouillage | `js/i18n/fr.js` (sections `verrou`, `sauvegarde`) |
+| Style de carte (`mapStyle` : `filled`, `outline`, `system`), couleurs de sensibilité | `js/config.js` |
+| Messages de sauvegarde, verrouillage | `js/i18n/fr.js` (sections `lock`, `backup`) |
 | Durée avant verrouillage, longueur du mot de passe | `js/config.js` |
+| Format des données, conversion des anciennes données | `js/utils/storage.js`, `js/utils/migrate.js` |
 | API de sauvegarde | `worker/index.js`, `wrangler.jsonc` |
 | Ajouter un onglet | `js/app.js` + une vue dans `js/views/` + une icône dans `js/components/icons.js` |
-| Couleurs des tuiles | `css/theme.css` (`--corail`, `--nuit`, `--jaune`, `--menthe`) |
+| Couleurs des tuiles | `css/theme.css` (`--coral`, `--night`, `--yellow`, `--mint`) |
 
 ## Organisation
 
@@ -49,11 +50,13 @@ js/app.js           onglets, navigation, verrouillage automatique
 js/config.js        réglages
 js/i18n/            textes de l'interface (français)
 js/data/            contenus : zones et contours du pied, méridiens, points, listes du cabinet, démo
-js/utils/           dates, texte, formes SVG, stockage chiffré, chiffrement, sauvegarde, raccourcis DOM, hasard
+js/utils/           dates, texte, formes SVG, stockage chiffré, chiffrement, conversion des anciennes données, sauvegarde, raccourcis DOM, hasard
 js/components/      dessins réutilisables : pied, horloge, loupe, icônes
 js/views/           un fichier par écran
 worker/             worker Cloudflare (API de sauvegarde)
 assets/             icônes de l'app et licences (CREDITS.md)
 ```
+
+Le code (noms, commentaires) est en anglais ; l'interface est en français.
 
 Les données sont chiffrées dans le navigateur avec le mot de passe du praticien ; les sauvegardes (en ligne ou fichier) restent chiffrées.

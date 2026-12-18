@@ -1,75 +1,75 @@
 /* =========================================================
-   Thème « clair et graphique » (style C) : couleurs, polices, tailles.
-   Pour changer l'apparence générale, c'est ici.
-   Les couleurs claires sont dans :root, les sombres dans le bloc « Mode sombre » plus bas.
-   (On n'utilise pas light-dark() : non reconnu par les iPhone sous iOS 17.4 et avant.)
+   "Light and graphic" theme (style C): colours, fonts, sizes.
+   This is where to change the overall look.
+   Light colours are in :root, dark ones in the "Dark mode" block below.
+   (light-dark() is not used: iPhones on iOS 17.4 and earlier do not support it.)
    ========================================================= */
 :root {
   color-scheme: light dark;
 
-  /* Fonds et textes — mode clair */
-  --bg:     #ffffff;   /* fond de page */
-  --card:   #f3f3f5;   /* fond des blocs gris (lignes, groupes) */
-  --surf:   #ffffff;   /* fond des éléments posés sur un bloc gris (champs, boutons) */
-  --ink:    #111111;   /* texte principal */
-  --mut:    #6e6e73;   /* texte secondaire */
-  --line:   #e5e5ea;   /* traits, bordures */
-  --alerte: #fff1ee;   /* fond des alertes */
-  --alerte-texte: #a3321c;
+  /* Backgrounds and text — light mode */
+  --bg:     #ffffff;   /* page background */
+  --card:   #f3f3f5;   /* grey blocks (rows, groups) */
+  --surf:   #ffffff;   /* elements on a grey block (fields, buttons) */
+  --ink:    #111111;   /* main text */
+  --muted:  #6e6e73;   /* secondary text */
+  --line:   #e5e5ea;   /* lines, borders */
+  --alert:  #fff1ee;   /* alert background */
+  --alert-ink: #a3321c;
 
-  /* Couleurs des tuiles (fond / texte) */
-  --corail: #ff6b4a;  --corail-texte: #ffffff;
-  --nuit:   #1f2a44;  --nuit-texte:   #ffffff;
-  --jaune:  #ffd84d;  --jaune-texte:  #3d3000;
-  --menthe: #7ad3b0;  --menthe-texte: #0b3d2b;
+  /* Tile colours (background / text) */
+  --coral: #ff6b4a;  --coral-ink: #ffffff;
+  --night:   #1f2a44;  --night-ink:   #ffffff;
+  --yellow:  #ffd84d;  --yellow-ink:  #3d3000;
+  --mint: #7ad3b0;  --mint-ink: #0b3d2b;
 
-  /* Accent (boutons principaux, onglet actif, liens) */
-  --acc: var(--corail);
-  --ok:  #2f9e6e;     /* bonne réponse */
-  --och: #ffb020;     /* contour de focus */
-  --deep: var(--nuit);
+  /* Accent (main buttons, active tab, links) */
+  --acc: var(--coral);
+  --ok:  #2f9e6e;     /* right answer */
+  --focus: #ffb020;   /* focus outline */
+  --deep: var(--night);
 
-  /* Carte du pied */
-  --pied-trait: #1f2a44;              /* contour du pied */
-  --zone-plein: #d4dcea;              /* zone au repos (style « plein ») : bleu ardoise */
-  --zone-trait: #aab6cc;              /* ligne au repos (colonne, uretère, nerf) */
-  --point-repos: #8d9ab3;             /* point MTC non sélectionné */
-  --zone: rgba(17, 17, 17, .06);      /* zone au repos (style B) */
+  /* Foot map */
+  --foot-stroke: #1f2a44;             /* foot outline */
+  --zone-fill: #d4dcea;               /* idle zone ('filled' style): slate blue */
+  --zone-line: #aab6cc;               /* idle line (spine, ureter, nerve) */
+  --point-idle: #8d9ab3;              /* unselected TCM point */
+  --zone: rgba(17, 17, 17, .06);      /* idle zone ('outline' style) */
   --zs:   rgba(17, 17, 17, .3);
 
-  /* Polices : celles du système (San Francisco sur iPhone) */
-  --font-texte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-titre: var(--font-texte);
+  /* Fonts: the system ones (San Francisco on iPhone) */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-body);
 
-  /* Mesures */
-  --largeur-max: 1100px;
-  --rayon: 12px;
-  --rayon-carte: 18px;
-  --rayon-tuile: 20px;
-  --cible: 44px;     /* taille minimale des boutons au doigt (recommandation Apple) */
-  --hauteur-onglets: 60px;
+  /* Sizes */
+  --max-width: 1100px;
+  --radius: 12px;
+  --radius-card: 18px;
+  --radius-tile: 20px;
+  --tap: 44px;     /* minimum touch target (Apple recommendation) */
+  --tab-bar-height: 60px;
 
-  /* Marges de sécurité de l'iPhone (encoche, barre d'accueil) */
-  --sur-haut: env(safe-area-inset-top, 0px);
-  --sur-bas: env(safe-area-inset-bottom, 0px);
-  --sur-gauche: env(safe-area-inset-left, 0px);
-  --sur-droite: env(safe-area-inset-right, 0px);
+  /* iPhone safe areas (notch, home bar) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
-/* Mode sombre : réglage du téléphone, ou forcé par data-theme="dark" */
+/* Dark mode: phone setting, or forced with data-theme="dark" */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) {
-    --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --mut: #98989f; --line: #2c2c2e;
-    --alerte: #3a1a14; --alerte-texte: #ffb4a3;
-    --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #34405a; --zone-trait: #56637f; --point-repos: #6b7894;
+    --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --muted: #98989f; --line: #2c2c2e;
+    --alert: #3a1a14; --alert-ink: #ffb4a3;
+    --night: #2a3858; --foot-stroke: #d8dce6; --zone-fill: #34405a; --zone-line: #56637f; --point-idle: #6b7894;
     --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
   }
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --mut: #98989f; --line: #2c2c2e;
-  --alerte: #3a1a14; --alerte-texte: #ffb4a3;
-  --nuit: #2a3858; --pied-trait: #d8dce6; --zone-plein: #34405a; --zone-trait: #56637f; --point-repos: #6b7894;
+  --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --muted: #98989f; --line: #2c2c2e;
+  --alert: #3a1a14; --alert-ink: #ffb4a3;
+  --night: #2a3858; --foot-stroke: #d8dce6; --zone-fill: #34405a; --zone-line: #56637f; --point-idle: #6b7894;
   --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
 }
 :root[data-theme=light] { color-scheme: light; }

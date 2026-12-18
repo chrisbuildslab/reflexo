@@ -1,86 +1,98 @@
-// Sauvegardes : vers Cloudflare R2 (par le worker du site) et vers un fichier (iCloud Drive, clé USB…).
-// On n'envoie et n'exporte jamais que le paquet CHIFFRÉ : ni Cloudflare ni Apple ne peuvent le lire.
+// Backups: to Cloudflare R2 (through the site's worker) and to a file (iCloud Drive, USB key…).
+// Only the ENCRYPTED packet is ever sent or exported: neither Cloudflare nor Apple can read it.
 
 import { CONFIG } from '../config.js';
-import { store, paquetLocal, enregistrementTermine, apresEnregistrement } from './storage.js';
-import { aujourdhui } from './dates.js';
+import { store, localPacket, saveFinished, afterSave } from './storage.js';
+import { today } from './dates.js';
 
-const CLE_STATUT = 'carnet-sauvegarde-statut';   // date et résultat de la dernière sauvegarde (non sensible)
+// Date and result of the last backup (not sensitive).
+const STATUS_KEY = 'reflexo-backup-status';
+const LEGACY_STATUS_KEY = 'carnet-sauvegarde-statut';   // before the code was translated: { r2, fichier }
 
-export function statut() {
-  try { return JSON.parse(localStorage.getItem(CLE_STATUT)) || {}; } catch (e) { return {}; }
+const readJson = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+
+// { cloud, cloudError, cloudAttempt, file } — timestamps in ms, cloudError = error code.
+export function status() {
+  const current = readJson(STATUS_KEY);
+  if (current) return current;
+  const old = readJson(LEGACY_STATUS_KEY);
+  return old ? { cloud: old.r2 || 0, file: old.fichier || 0 } : {};
 }
-function noterStatut(s) {
-  try { localStorage.setItem(CLE_STATUT, JSON.stringify({ ...statut(), ...s })); } catch (e) { /* ignoré */ }
-  surStatut.forEach(f => f());
-}
-const surStatut = [];
-export const quandStatutChange = f => surStatut.push(f);
-
-const r2Configure = () => !!(store.db && store.db.reglages.cleR2);
-
-// Erreur lisible à partir d'une réponse du worker.
-async function erreur(rep) {
-  if (rep.status === 401) return new Error('cle');
-  if (rep.status === 404) return new Error('vide');
-  if (rep.status === 429) return new Error('tropEssais');
-  return new Error('serveur ' + rep.status);
-}
-
-export async function envoyerR2() {
-  if (!r2Configure()) throw new Error('config');
-  await enregistrementTermine();
-  const paquet = paquetLocal();
-  let rep;
+const statusListeners = [];
+export const onStatusChange = f => statusListeners.push(f);
+function setStatus(changes) {
   try {
-    rep = await fetch(CONFIG.urlSauvegarde, {
+    localStorage.setItem(STATUS_KEY, JSON.stringify({ ...status(), ...changes }));
+    localStorage.removeItem(LEGACY_STATUS_KEY);
+  } catch (e) { /* ignored */ }
+  statusListeners.forEach(f => f());
+}
+
+const cloudConfigured = () => !!(store.db && store.db.settings.backupKey);
+
+// Error code from a worker response (the texts shown are in js/i18n/fr.js, backup.errors).
+function responseError(res) {
+  if (res.status === 401) return new Error('key');
+  if (res.status === 404) return new Error('empty');
+  if (res.status === 429) return new Error('tooManyAttempts');
+  return new Error('server ' + res.status);
+}
+
+export async function sendToCloud() {
+  if (!cloudConfigured()) throw new Error('config');
+  await saveFinished();
+  const packet = localPacket();
+  let res;
+  try {
+    res = await fetch(CONFIG.backupUrl, {
       method: 'PUT',
-      headers: { 'Authorization': 'Bearer ' + store.db.reglages.cleR2, 'Content-Type': 'application/json' },
-      body: paquet,
+      headers: { 'Authorization': 'Bearer ' + store.db.settings.backupKey, 'Content-Type': 'application/json' },
+      body: packet,
     });
   } catch (e) {
-    noterStatut({ r2Erreur: 'reseau', r2Tentative: Date.now() });
-    throw new Error('reseau');
+    setStatus({ cloudError: 'network', cloudAttempt: Date.now() });
+    throw new Error('network');
   }
-  if (!rep.ok) { const e = await erreur(rep); noterStatut({ r2Erreur: e.message, r2Tentative: Date.now() }); throw e; }
-  noterStatut({ r2: Date.now(), r2Erreur: '' });
+  if (!res.ok) { const e = responseError(res); setStatus({ cloudError: e.message, cloudAttempt: Date.now() }); throw e; }
+  setStatus({ cloud: Date.now(), cloudError: '' });
 }
 
-export async function recupererR2() {
-  if (!r2Configure()) throw new Error('config');
-  let rep;
+export async function fetchFromCloud() {
+  if (!cloudConfigured()) throw new Error('config');
+  let res;
   try {
-    rep = await fetch(CONFIG.urlSauvegarde, { headers: { 'Authorization': 'Bearer ' + store.db.reglages.cleR2 } });
-  } catch (e) { throw new Error('reseau'); }
-  if (!rep.ok) throw await erreur(rep);
-  return rep.text();
+    res = await fetch(CONFIG.backupUrl, { headers: { 'Authorization': 'Bearer ' + store.db.settings.backupKey } });
+  } catch (e) { throw new Error('network'); }
+  if (!res.ok) throw responseError(res);
+  return res.text();
 }
 
-// Sauvegarde automatique : quelques secondes après le dernier enregistrement.
-let minuteur = null;
-apresEnregistrement(() => {
-  if (!r2Configure() || !store.db.reglages.sauvegardeAuto) return;
-  clearTimeout(minuteur);
-  minuteur = setTimeout(() => { envoyerR2().catch(() => { /* noté dans le statut */ }); }, CONFIG.delaiSauvegardeAuto);
+// Automatic backup: a few seconds after the last save.
+let timer = null;
+afterSave(() => {
+  if (!cloudConfigured() || !store.db.settings.autoBackup) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => { sendToCloud().catch(() => { /* recorded in the status */ }); }, CONFIG.autoBackupDelay);
 });
 
-// Exporter le paquet chiffré dans un fichier. Sur iPhone, la feuille de partage propose « Enregistrer dans Fichiers ».
-export async function exporterFichier() {
-  await enregistrementTermine();
-  const nom = `carnet-sauvegarde-${aujourdhui()}.json`;
-  const fichier = new File([paquetLocal()], nom, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [fichier] })) {
-    try { await navigator.share({ files: [fichier], title: nom }); noterStatut({ fichier: Date.now() }); return 'partage'; }
-    catch (e) { if (e.name === 'AbortError') return 'annule'; }
+// Export the encrypted packet to a file. On iPhone, the share sheet offers "Save to Files".
+// The file name is shown to the user, so it stays in French.
+export async function exportToFile() {
+  await saveFinished();
+  const name = `carnet-sauvegarde-${today()}.json`;
+  const file = new File([localPacket()], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); setStatus({ file: Date.now() }); return 'shared'; }
+    catch (e) { if (e.name === 'AbortError') return 'cancelled'; }
   }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(fichier);
-  a.download = nom;
+  a.href = URL.createObjectURL(file);
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  noterStatut({ fichier: Date.now() });
-  return 'telecharge';
+  setStatus({ file: Date.now() });
+  return 'downloaded';
 }
 
-export const lireFichier = fichier => fichier.text();
+export const readFile = file => file.text();

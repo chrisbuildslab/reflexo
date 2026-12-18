@@ -1,156 +1,157 @@
-// Écran « Séance » : carte plantaire à noter, points travaillés, notes.
+// "Session" screen: foot map to fill in, worked points, notes.
 
 import { T } from '../i18n/index.js';
-import { SENSIBILITE } from '../config.js';
-import { MODELES_NOTES } from '../data/practice.js';
-import { POINTS, pointParCode } from '../data/meridians.js';
-import { POINTS_PIED } from '../data/foot-points.js';
-import { store, enregistrer, client, seance, seancesDe } from '../utils/storage.js';
-import { $, $$, app, allerA, boutonConfirme } from '../utils/dom.js';
+import { SENSITIVITY } from '../config.js';
+import { NOTE_TEMPLATES, contraindicationLabel } from '../data/practice.js';
+import { POINTS, pointByCode } from '../data/meridians.js';
+import { FOOT_POINTS } from '../data/foot-points.js';
+import { store, save, getClient, getSession, sessionsOf } from '../utils/storage.js';
+import { $, $$, app, goTo, confirmButton } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
-import { aujourdhui, dateLongue } from '../utils/dates.js';
-import { deuxPieds, plante, dessus, pointsSvg, nomZone, legendeSensibilite } from '../components/foot.js';
-import { activerLoupe, aideLoupe } from '../components/magnifier.js';
-import { icone } from '../components/icons.js';
+import { today, longDate } from '../utils/dates.js';
+import { bothFeet, sole, topView, pointsSvg, zoneName, sensitivityLegend } from '../components/foot.js';
+import { enableMagnifier, magnifierHelp } from '../components/magnifier.js';
+import { icon } from '../components/icons.js';
 
-const niveaux = T.sensibilite.niveaux;
-const S = T.seance;
+const levels = T.sensitivity.levels;
+const S = T.session;
 
-// Mots d'une note séparés par des virgules.
-const mots = texte => texte.split(',').map(m => m.trim()).filter(Boolean);
+// Words of a note, separated by commas.
+const words = text => text.split(',').map(w => w.trim()).filter(Boolean);
 
-export function afficherSeance(id) {
-  let s = seance(id), nouvelle = false;
-  if (!s && store.brouillon && store.brouillon.id === id) { s = store.brouillon; nouvelle = true; }
-  if (!s) { allerA('clients'); return; }
-  const c = client(s.clientId);
+export function showSession(id) {
+  let s = getSession(id), isNew = false;
+  if (!s && store.draft && store.draft.id === id) { s = store.draft; isNew = true; }
+  if (!s) { goTo('clients'); return; }
+  const c = getClient(s.clientId);
   const cur = structuredClone(s);
-  // Séance précédente du même client, pour le rappel en pointillé.
-  const precedente = seancesDe(c.id).filter(x => x.id !== cur.id && x.date <= cur.date).pop();
-  const rappel = precedente ? precedente.zones : null;
+  // Previous session of the same client, for the dotted reminder.
+  const previous = sessionsOf(c.id).filter(x => x.id !== cur.id && x.date <= cur.date).pop();
+  const reminder = previous ? previous.zones : null;
+  const contraindications = c.contraindications.map(contraindicationLabel);
 
   app().innerHTML = `
-    <a class="back" href="#client-${c.id}">${icone('retour')}${esc(c.nom)}</a>
-    <div class="pagehead"><h1>${nouvelle ? S.nouvelle : S.du + dateLongue(s.date)}</h1></div>
-    ${c.ci.length ? `<div class="alert">${icone('alerte')}<span><strong>${S.attention}</strong> ${c.ci.map(esc).join(', ')}</span></div>` : ''}
+    <a class="back" href="#client-${c.id}">${icon('back')}${esc(c.name)}</a>
+    <div class="pagehead"><h1>${isNew ? S.new : S.of + longDate(s.date)}</h1></div>
+    ${contraindications.length ? `<div class="alert">${icon('alert')}<span><strong>${S.warning}</strong> ${contraindications.map(esc).join(', ')}</span></div>` : ''}
     <div class="grid" style="margin-bottom:16px">
-      <div><label for="sd">${S.date}</label><input type="date" id="sd" value="${esc(cur.date)}"></div>
-      <div><label for="sm">${S.motif}</label><input id="sm" value="${esc(cur.motif)}" placeholder="${S.motifExemple}"></div>
+      <div><label for="session-date">${S.date}</label><input type="date" id="session-date" value="${esc(cur.date)}"></div>
+      <div><label for="session-reason">${S.reason}</label><input id="session-reason" value="${esc(cur.reason)}" placeholder="${S.reasonPlaceholder}"></div>
     </div>
 
-    <h2>${S.carte}</h2>
-    <p class="mut" style="margin:-4px 0 10px">${S.carteAide}</p>
-    <div class="pieds-fond"><div id="fm"></div>${aideLoupe()}</div>
-    <div id="zinfo" aria-live="polite"></div>${legendeSensibilite()}
-    ${precedente ? `<p class="mut" style="text-align:center;margin:6px 0 0">${S.rappel(dateLongue(precedente.date))}</p>` : ''}
-    <div id="zl" style="margin-top:12px"></div>
+    <h2>${S.map}</h2>
+    <p class="muted" style="margin:-4px 0 10px">${S.mapHelp}</p>
+    <div class="feet-panel"><div id="foot-map"></div>${magnifierHelp()}</div>
+    <div id="zone-info" aria-live="polite"></div>${sensitivityLegend()}
+    ${previous ? `<p class="muted" style="text-align:center;margin:6px 0 0">${S.reminder(longDate(previous.date))}</p>` : ''}
+    <div id="zone-chips" style="margin-top:12px"></div>
 
     <h2 class="section">${S.points}</h2>
-    <p class="mut" style="margin:-4px 0 10px">${S.pointsAide}</p>
-    <div class="pieds-fond" id="pm"></div>
-    <div class="recherche" style="margin-top:12px">${icone('chercher')}<input id="pin" type="search" autocomplete="off" placeholder="${S.ajouterPoint}" aria-label="${S.ajouterPoint}"></div>
-    <div id="psug" class="lignes" style="margin-top:8px"></div>
-    <div id="pc" style="margin-top:10px"></div>
+    <p class="muted" style="margin:-4px 0 10px">${S.pointsHelp}</p>
+    <div class="feet-panel" id="points-map"></div>
+    <div class="search" style="margin-top:12px">${icon('search')}<input id="point-search" type="search" autocomplete="off" placeholder="${S.addPoint}" aria-label="${S.addPoint}"></div>
+    <div id="point-suggestions" class="list" style="margin-top:8px"></div>
+    <div id="point-chips" style="margin-top:10px"></div>
 
     <h2 class="section">${S.notes}</h2>
-    ${Object.keys(MODELES_NOTES).map(k => `
-      <div class="card" style="margin-bottom:10px"><label for="n-${k}" style="font-size:15px;color:var(--ink);font-weight:700;margin-bottom:8px">${S.rubriques[k]}</label>
-        <div>${MODELES_NOTES[k].map(t => `<button class="chip" data-tp="${k}">${esc(t)}</button>`).join('')}</div>
-        <textarea id="n-${k}" data-n="${k}">${esc(cur.notes[k])}</textarea></div>`).join('')}
+    ${Object.keys(NOTE_TEMPLATES).map(k => `
+      <div class="card" style="margin-bottom:10px"><label for="note-${k}" style="font-size:15px;color:var(--ink);font-weight:700;margin-bottom:8px">${S.sections[k]}</label>
+        <div>${NOTE_TEMPLATES[k].map(t => `<button class="chip" data-word="${k}">${esc(t)}</button>`).join('')}</div>
+        <textarea id="note-${k}" data-note="${k}">${esc(cur.notes[k])}</textarea></div>`).join('')}
 
-    <div class="row" style="margin-top:16px"><button class="pri" id="ss" style="flex:1">${S.enregistrer}</button>${nouvelle ? '' : `<button id="sdel">${T.commun.supprimer}</button>`}<a href="#client-${c.id}" class="back">${T.commun.annuler}</a></div>`;
+    <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<a href="#client-${c.id}" class="back">${T.common.cancel}</a></div>`;
 
-  // Carte plantaire
-  const decrire = k => nomZone(k) + ' : ' + niveaux[cur.zones[k] || 0].toLowerCase();
-  const dessinerCarte = () => {
-    $('fm').innerHTML = deuxPieds(cur.zones, { interactif: true, rappel });
-    const cles = Object.keys(cur.zones).filter(k => cur.zones[k] > 0).sort((a, b) => cur.zones[b] - cur.zones[a]);
-    $('zl').innerHTML = cles.length ? `<h3 style="margin-bottom:8px">${T.client.zonesNotees}</h3>` + cles.map(k => {
+  // Foot map
+  const describe = k => zoneName(k) + ' : ' + levels[cur.zones[k] || 0].toLowerCase();
+  const drawMap = () => {
+    $('foot-map').innerHTML = bothFeet(cur.zones, { interactive: true, reminder });
+    const keys = Object.keys(cur.zones).filter(k => cur.zones[k] > 0).sort((a, b) => cur.zones[b] - cur.zones[a]);
+    $('zone-chips').innerHTML = keys.length ? `<h3 style="margin-bottom:8px">${T.client.zonesNoted}</h3>` + keys.map(k => {
       const n = cur.zones[k];
-      return `<button class="chip" data-zn="${k}" style="background:${SENSIBILITE.couleurs[n]};color:${n === 1 ? '#5a1630' : '#fff'}" aria-label="${esc(nomZone(k))} : ${niveaux[n].toLowerCase()}, toucher pour changer">${esc(nomZone(k))} · ${niveaux[n].toLowerCase()}</button>`;
-    }).join('') + `<p class="mut" style="margin:2px 0 0">${S.pastillesAide}</p>` : '';
-    $$('[data-zn]').forEach(b => b.onclick = () => changerZone(b.dataset.zn));
+      return `<button class="chip" data-zone-chip="${k}" style="background:${SENSITIVITY.colors[n]};color:${n === 1 ? '#5a1630' : '#fff'}" aria-label="${esc(zoneName(k))} : ${levels[n].toLowerCase()}, ${S.changeHint}">${esc(zoneName(k))} · ${levels[n].toLowerCase()}</button>`;
+    }).join('') + `<p class="muted" style="margin:2px 0 0">${S.chipsHelp}</p>` : '';
+    $$('[data-zone-chip]').forEach(b => b.onclick = () => cycleZone(b.dataset.zoneChip));
   };
-  // Toucher une zone (sur le pied ou sa pastille) : légère → modérée → forte → effacée.
-  function changerZone(k) {
+  // Touching a zone (on the foot or its chip): slight → moderate → strong → cleared.
+  function cycleZone(k) {
     const n = ((cur.zones[k] || 0) + 1) % 4;
     if (n) cur.zones[k] = n; else delete cur.zones[k];
-    dessinerCarte();
-    $('zinfo').textContent = decrire(k);
+    drawMap();
+    $('zone-info').textContent = describe(k);
   }
-  dessinerCarte();
-  activerLoupe($('fm'), {
-    dessiner: cote => plante(cote, cur.zones, { rappel }),
-    surZone: k => changerZone(k),
-    info: decrire,
+  drawMap();
+  enableMagnifier($('foot-map'), {
+    draw: side => sole(side, cur.zones, { reminder }),
+    onZone: k => cycleZone(k),
+    info: describe,
   });
-  $('fm').addEventListener('mouseover', e => { const k = e.target.dataset?.z; if (k) $('zinfo').textContent = decrire(k); });
+  $('foot-map').addEventListener('mouseover', e => { const k = e.target.dataset?.z; if (k) $('zone-info').textContent = describe(k); });
 
-  // Points travaillés : carte du pied (toucher = cocher / décocher), recherche, pastilles.
-  const basculerPoint = code => {
+  // Worked points: foot map (touch = tick / untick), search, chips.
+  const togglePoint = code => {
     cur.points = cur.points.includes(code) ? cur.points.filter(x => x !== code) : [...cur.points, code];
-    dessinerPoints();
+    drawPoints();
   };
-  const dessinerPoints = () => {
-    const vue = v => pointsSvg(POINTS_PIED.filter(x => x.vue === v), 'D', cur.points);
-    const horsPied = cur.points.filter(code => !POINTS_PIED.some(x => x.code === code));
-    $('pm').innerHTML = `<div class="feet">${dessus('D', { pardessus: vue('dessus') })}${plante('D', {}, { sansZones: true, pardessus: vue('plante'), legende: T.pied.plante })}</div>`
-      + (horsPied.length ? `<p style="margin:10px 4px 0;font-size:14px"><strong>${S.horsPied}</strong> ${horsPied.map(code => { const p = pointParCode(code); return `${code}${p ? ' ' + p.nom : ''}`; }).join(', ')}</p>` : '');
-    $('pc').innerHTML = cur.points.map(code => {
-      const p = pointParCode(code);
-      return `<button class="chip on" data-rp="${code}" aria-label="${S.retirer} ${code}">${code}${p ? ' ' + p.nom : ''} ${icone('fermer', 'ico petite')}</button>`;
-    }).join('') || `<span class="mut">${S.aucunPoint}</span>`;
-    $$('[data-rp]').forEach(b => b.onclick = () => basculerPoint(b.dataset.rp));
-    $$('#pm [data-p]').forEach(g => g.onclick = () => basculerPoint(g.dataset.p));
+  const drawPoints = () => {
+    const view = v => pointsSvg(FOOT_POINTS.filter(x => x.view === v), 'R', cur.points);
+    const offFoot = cur.points.filter(code => !FOOT_POINTS.some(x => x.code === code));
+    $('points-map').innerHTML = `<div class="feet">${topView('R', { overlay: view('top') })}${sole('R', {}, { noZones: true, overlay: view('sole'), caption: T.foot.sole })}</div>`
+      + (offFoot.length ? `<p style="margin:10px 4px 0;font-size:14px"><strong>${S.offFoot}</strong> ${offFoot.map(code => { const p = pointByCode(code); return `${code}${p ? ' ' + p.name : ''}`; }).join(', ')}</p>` : '');
+    $('point-chips').innerHTML = cur.points.map(code => {
+      const p = pointByCode(code);
+      return `<button class="chip on" data-remove-point="${code}" aria-label="${S.remove} ${code}">${code}${p ? ' ' + p.name : ''} ${icon('close', 'ico small')}</button>`;
+    }).join('') || `<span class="muted">${S.noPoint}</span>`;
+    $$('[data-remove-point]').forEach(b => b.onclick = () => togglePoint(b.dataset.removePoint));
+    $$('#points-map [data-p]').forEach(g => g.onclick = () => togglePoint(g.dataset.p));
   };
-  dessinerPoints();
+  drawPoints();
 
-  // Recherche : suggestions maison (la liste déroulante du navigateur ne marche pas partout, ex. iPhone).
-  const pin = $('pin');
-  const suggerer = () => {
-    const q = pin.value.trim().toLowerCase();
-    const trouves = q ? POINTS.filter(p => `${p.code} ${p.nom} ${p.meridien.nom} ${p.meridien.abreviation}`.toLowerCase().includes(q)).slice(0, 8) : [];
-    $('psug').innerHTML = trouves.map(p => `<button class="ligne" data-sug="${p.code}" style="min-height:48px;padding:8px 12px">
-      <span class="corps"><span class="titre">${p.code} ${p.nom}</span> <span class="sous">· ${esc(p.meridien.nom)}</span></span>
-      ${cur.points.includes(p.code) ? `<span class="tendance mieux">${S.dejaAjoute}</span>` : icone('plus')}</button>`).join('')
-      || (q ? `<p class="mut" style="margin:0">${S.aucunTrouve}</p>` : '');
-    $$('[data-sug]').forEach(b => b.onclick = () => {
-      if (!cur.points.includes(b.dataset.sug)) basculerPoint(b.dataset.sug);
-      pin.value = ''; suggerer(); pin.focus();
+  // Search: custom suggestions (the browser's drop-down list does not work everywhere, e.g. iPhone).
+  const search = $('point-search');
+  const suggest = () => {
+    const q = search.value.trim().toLowerCase();
+    const found = q ? POINTS.filter(p => `${p.code} ${p.name} ${p.meridian.name} ${p.meridian.frAbbr}`.toLowerCase().includes(q)).slice(0, 8) : [];
+    $('point-suggestions').innerHTML = found.map(p => `<button class="item" data-suggestion="${p.code}" style="min-height:48px;padding:8px 12px">
+      <span class="item-body"><span class="item-title">${p.code} ${p.name}</span> <span class="item-sub">· ${esc(p.meridian.name)}</span></span>
+      ${cur.points.includes(p.code) ? `<span class="trend better">${S.added}</span>` : icon('plus')}</button>`).join('')
+      || (q ? `<p class="muted" style="margin:0">${S.noMatch}</p>` : '');
+    $$('[data-suggestion]').forEach(b => b.onclick = () => {
+      if (!cur.points.includes(b.dataset.suggestion)) togglePoint(b.dataset.suggestion);
+      search.value = ''; suggest(); search.focus();
     });
   };
-  pin.addEventListener('input', suggerer);
-  pin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('psug').querySelector('[data-sug]')?.click(); } });
+  search.addEventListener('input', suggest);
+  search.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('point-suggestions').querySelector('[data-suggestion]')?.click(); } });
 
-  // Notes : les mots proposés s'ajoutent ou se retirent ; en jaune quand ils sont dans le texte.
-  const marquer = k => {
-    const presents = mots($('n-' + k).value).map(m => m.toLowerCase());
-    $$(`[data-tp="${k}"]`).forEach(b => b.classList.toggle('jaune', presents.includes(b.textContent.toLowerCase())));
+  // Notes: suggested words are added or removed; yellow when they are in the text.
+  const mark = k => {
+    const present = words($('note-' + k).value).map(w => w.toLowerCase());
+    $$(`[data-word="${k}"]`).forEach(b => b.classList.toggle('yellow', present.includes(b.textContent.toLowerCase())));
   };
-  Object.keys(MODELES_NOTES).forEach(k => { marquer(k); $('n-' + k).addEventListener('input', () => marquer(k)); });
-  $$('[data-tp]').forEach(b => b.onclick = () => {
-    const k = b.dataset.tp, t = $('n-' + k), mot = b.textContent;
-    const liste = mots(t.value);
-    const i = liste.findIndex(m => m.toLowerCase() === mot.toLowerCase());
-    if (i >= 0) liste.splice(i, 1); else liste.push(mot);
-    t.value = liste.join(', ');
-    marquer(k);
+  Object.keys(NOTE_TEMPLATES).forEach(k => { mark(k); $('note-' + k).addEventListener('input', () => mark(k)); });
+  $$('[data-word]').forEach(b => b.onclick = () => {
+    const k = b.dataset.word, field = $('note-' + k), word = b.textContent;
+    const list = words(field.value);
+    const i = list.findIndex(w => w.toLowerCase() === word.toLowerCase());
+    if (i >= 0) list.splice(i, 1); else list.push(word);
+    field.value = list.join(', ');
+    mark(k);
   });
 
-  // Enregistrer / supprimer
-  $('ss').onclick = () => {
-    cur.date = $('sd').value || aujourdhui();
-    cur.motif = $('sm').value.trim();
-    $$('[data-n]').forEach(t => { cur.notes[t.dataset.n] = t.value.trim(); });
-    const i = store.db.seances.findIndex(x => x.id === cur.id);
-    if (i >= 0) store.db.seances[i] = cur; else store.db.seances.push(cur);
-    store.brouillon = null;
-    enregistrer();
-    allerA('client-' + c.id);
+  // Save / delete
+  $('save-session').onclick = () => {
+    cur.date = $('session-date').value || today();
+    cur.reason = $('session-reason').value.trim();
+    $$('[data-note]').forEach(t => { cur.notes[t.dataset.note] = t.value.trim(); });
+    const i = store.db.sessions.findIndex(x => x.id === cur.id);
+    if (i >= 0) store.db.sessions[i] = cur; else store.db.sessions.push(cur);
+    store.draft = null;
+    save();
+    goTo('client-' + c.id);
   };
-  boutonConfirme('sdel', T.commun.confirmerSuppression, () => {
-    store.db.seances = store.db.seances.filter(x => x.id !== id);
-    enregistrer();
-    allerA('client-' + c.id);
+  confirmButton('delete-session', T.common.confirmDelete, () => {
+    store.db.sessions = store.db.sessions.filter(x => x.id !== id);
+    save();
+    goTo('client-' + c.id);
   });
 }

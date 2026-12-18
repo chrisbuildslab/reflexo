@@ -1,122 +1,123 @@
-// Dessins du pied : plante avec zones réflexes, dessus avec points MTC, légendes.
-// Les données viennent de js/data/ ; ici on ne fait que dessiner.
+// Foot drawings: sole with reflex zones, top with TCM points, legends.
+// The data comes from js/data/; this file only draws.
 
-import { CONFIG, SENSIBILITE, POINT } from '../config.js';
+import { CONFIG, SENSITIVITY, POINT } from '../config.js';
 import { T } from '../i18n/index.js';
-import { ZONES_PIED, SYSTEMES } from '../data/foot-zones.js';
-import { SEMELLE, ORTEILS, VOUTE, DESSUS_CORPS, REPERES_DESSUS, ONGLES } from '../data/foot-outlines.js';
-import { LIGNES_REPERES } from '../data/foot-zones.js';
-import { surface, centre, contient, svgForme } from '../utils/shapes.js';
+import { FOOT_ZONES, SYSTEMS, GUIDE_LINES } from '../data/foot-zones.js';
+import { SOLE, TOES, ARCH, TOP_BODY, TOP_GUIDES, NAILS } from '../data/foot-outlines.js';
+import { area, center, contains, shapeSvg } from '../utils/shapes.js';
 import { esc } from '../utils/text.js';
 
-const COTES = ['G', 'D'];
+const SIDES = ['L', 'R'];
 
 /* ---------- Zones ---------- */
 
-// Zones d'un pied, les plus grandes d'abord (les petites sont dessinées par-dessus).
-export const zonesTriees = cote =>
-  ZONES_PIED[cote].slice().sort((a, b) => surface(b.formes[0]) - surface(a.formes[0]));
+// Zones of one foot, largest first (small ones are drawn on top).
+export const sortedZones = side =>
+  FOOT_ZONES[side].slice().sort((a, b) => area(b.shapes[0]) - area(a.shapes[0]));
 
-// Clé d'une zone dans les séances : 'G:foie', 'D:plexus'…
-export const cleZone = (cote, id) => `${cote}:${id}`;
+// Key of a zone in sessions: 'L:liver', 'R:solar-plexus'…
+export const zoneKey = (side, id) => `${side}:${id}`;
 
-export function zoneDeCle(cle) {
-  const [cote, id] = cle.split(':');
-  const zone = (ZONES_PIED[cote] || []).find(z => z.id === id);
-  return zone ? { cote, zone } : null;
+export function zoneFromKey(key) {
+  const [side, id] = key.split(':');
+  const zone = (FOOT_ZONES[side] || []).find(z => z.id === id);
+  return zone ? { side, zone } : null;
 }
 
-// « Foie (pied droit) »
-export function nomZone(cle) {
-  const r = zoneDeCle(cle);
-  return r ? `${r.zone.nom} (${T.pied[r.cote]})` : cle;
+// "Foie (pied droit)"
+export function zoneName(key) {
+  const r = zoneFromKey(key);
+  return r ? `${r.zone.name} (${T.foot[r.side]})` : key;
 }
 
-// Toutes les zones des deux pieds : [{ cle, cote, zone }]
-export const toutesLesZones = () => COTES.flatMap(cote => ZONES_PIED[cote].map(zone => ({ cle: cleZone(cote, zone.id), cote, zone })));
+// All zones of both feet: [{ key, side, zone }]
+export const allZones = () => SIDES.flatMap(side => FOOT_ZONES[side].map(zone => ({ key: zoneKey(side, zone.id), side, zone })));
 
-// Zone qui se trouve sous un point (x, y) de la plante.
-export const zoneSous = (cote, x, y) => zonesTriees(cote).slice().reverse().find(z => z.formes.some(f => contient(f, x, y)));
+// Zone found under a point (x, y) of the sole.
+export const zoneAt = (side, x, y) => sortedZones(side).slice().reverse().find(z => z.shapes.some(s => contains(s, x, y)));
 
-export const nomSysteme = zone => SYSTEMES[zone.systeme]?.nom || '';
+export const systemName = zone => SYSTEMS[zone.system]?.name || '';
 
-/* ---------- Dessin ---------- */
+/* ---------- Drawing ---------- */
 
-const miroir = cote => (cote === 'G' ? '<g transform="translate(200 0) scale(-1 1)">' : '<g>');
-const nomPied = cote => T.pied.titre[cote];
+const mirror = side => (side === 'L' ? '<g transform="translate(200 0) scale(-1 1)">' : '<g>');
+const footTitle = side => T.foot.title[side];
 
-function styleZone(zone, niveau) {
-  const couleur = SENSIBILITE.couleurs[niveau];
-  const couleurSysteme = CONFIG.styleCarte === 'C' ? SYSTEMES[zone.systeme].couleur : CONFIG.styleCarte === 'plein' ? 'var(--zone-plein)' : 'var(--zone)';
-  if (zone.formes[0].type === 'trace') return `style="stroke:${niveau ? couleur : CONFIG.styleCarte === 'plein' ? 'var(--zone-trait)' : couleurSysteme}"`;
-  if (niveau) return CONFIG.styleCarte === 'plein' ? `style="fill:${couleur}"` : `style="fill:${couleur};stroke:${SENSIBILITE.contour};stroke-width:2"`;
-  if (CONFIG.styleCarte !== 'B') return `style="fill:${couleurSysteme}"`;
-  return 'style="fill:transparent;stroke:var(--mut);stroke-width:.9;stroke-dasharray:3 3"';
+function zoneStyle(zone, level) {
+  const color = SENSITIVITY.colors[level];
+  const filled = CONFIG.mapStyle === 'filled';
+  const systemColor = CONFIG.mapStyle === 'system' ? SYSTEMS[zone.system].color : filled ? 'var(--zone-fill)' : 'var(--zone)';
+  if (zone.shapes[0].type === 'line') return `style="stroke:${level ? color : filled ? 'var(--zone-line)' : systemColor}"`;
+  if (level) return filled ? `style="fill:${color}"` : `style="fill:${color};stroke:${SENSITIVITY.outline};stroke-width:2"`;
+  if (CONFIG.mapStyle !== 'outline') return `style="fill:${systemColor}"`;
+  return 'style="fill:transparent;stroke:var(--muted);stroke-width:.9;stroke-dasharray:3 3"';
 }
 
-function nomsDesZones(cote) {
-  return zonesTriees(cote)
-    .filter(z => surface(z.formes[0]) > CONFIG.surfaceNomZone)
+function zoneLabels(side) {
+  return sortedZones(side)
+    .filter(z => area(z.shapes[0]) > CONFIG.zoneLabelMinArea)
     .map(z => {
-      const [cx, cy] = centre(z.formes[0]);
-      const retourne = cote === 'G' ? `transform="translate(${2 * cx} 0) scale(-1 1)"` : '';
-      return `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" class="zl" ${retourne}>${esc(z.nom.split(' /')[0])}</text>`;
+      const [cx, cy] = center(z.shapes[0]);
+      const flip = side === 'L' ? `transform="translate(${2 * cx} 0) scale(-1 1)"` : '';
+      return `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" class="zone-label" ${flip}>${esc(z.name.split(' /')[0])}</text>`;
     }).join('');
 }
 
 /**
- * Plante d'un pied.
- * niveaux : { 'D:foie': 2, … } sensibilité à afficher
- * options : surbrillance (clé de zone), rappel ({ clé: niveau } : contour pointillé sur ces zones si non notées), sansNoms, sansZones, reperes (lignes repères), pardessus (SVG ajouté au-dessus), legende (texte sous le dessin)
+ * Sole of one foot.
+ * levels:  { 'R:liver': 2, … } sensitivity to display
+ * options: highlight (zone key), reminder ({ key: level }: dotted outline on these zones when not yet noted),
+ *          noLabels, noZones, guides (guide lines), overlay (SVG added on top), caption (text under the drawing)
  */
-export function plante(cote, niveaux = {}, options = {}) {
-  const zones = options.sansZones ? '' : zonesTriees(cote).map(z => {
-    const cle = cleZone(cote, z.id);
-    const rappel = options.rappel && options.rappel[cle] && !(niveaux[cle] > 0);
-    const classes = [z.formes[0].type === 'trace' ? 'trait' : '', options.surbrillance === cle ? 'hl' : '', rappel ? 'rappel' : ''].join(' ').trim();
-    const attrs = `data-z="${cle}" class="${classes}" ${styleZone(z, niveaux[cle] || 0)}`;
-    // Les lignes (colonne, uretère, nerf) reçoivent une zone de toucher invisible plus large.
-    const cible = f => (f.type === 'trace' ? svgForme(f, `data-z="${cle}" class="trait-cible"`) : '');
-    return z.formes.map(f => svgForme(f, attrs) + cible(f)).join('');
+export function sole(side, levels = {}, options = {}) {
+  const zones = options.noZones ? '' : sortedZones(side).map(z => {
+    const key = zoneKey(side, z.id);
+    const reminder = options.reminder && options.reminder[key] && !(levels[key] > 0);
+    const classes = [z.shapes[0].type === 'line' ? 'line' : '', options.highlight === key ? 'hl' : '', reminder ? 'reminder' : ''].join(' ').trim();
+    const attrs = `data-z="${key}" class="${classes}" ${zoneStyle(z, levels[key] || 0)}`;
+    // Lines (spine, ureter, nerve) get a wider invisible touch area.
+    const target = s => (s.type === 'line' ? shapeSvg(s, `data-z="${key}" class="line-target"`) : '');
+    return z.shapes.map(s => shapeSvg(s, attrs) + target(s)).join('');
   }).join('');
-  const noms = CONFIG.styleCarte === 'B' && !options.sansNoms && !options.sansZones ? nomsDesZones(cote) : '';
-  const contour = `<path class="foot" d="${SEMELLE}"/>${ORTEILS.map(o => `<path class="foot" d="${o}"/>`).join('')}${options.sansZones ? '' : `<path class="voute" d="${VOUTE}"/>`}`;
-  const reperes = options.reperes ? LIGNES_REPERES.map(l => `<line class="repere-ligne" x1="12" x2="192" y1="${l.y}" y2="${l.y}"><title>${l.nom}</title></line>`).join('') : '';
-  return `<figure data-cote="${cote}"><svg viewBox="0 0 200 470" role="img" aria-label="${nomPied(cote)}, ${T.pied.vuePlantaire}">${miroir(cote)}${contour}${zones}${reperes}${noms}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || nomPied(cote)}</figcaption></figure>`;
+  const labels = CONFIG.mapStyle === 'outline' && !options.noLabels && !options.noZones ? zoneLabels(side) : '';
+  const outline = `<path class="foot" d="${SOLE}"/>${TOES.map(t => `<path class="foot" d="${t}"/>`).join('')}${options.noZones ? '' : `<path class="arch" d="${ARCH}"/>`}`;
+  const guides = options.guides ? GUIDE_LINES.map(l => `<line class="guide-line" x1="12" x2="192" y1="${l.y}" y2="${l.y}"><title>${l.name}</title></line>`).join('') : '';
+  return `<figure data-side="${side}"><svg viewBox="0 0 200 470" role="img" aria-label="${footTitle(side)}, ${T.foot.soleView}">${mirror(side)}${outline}${zones}${guides}${labels}</g>${options.overlay || ''}</svg><figcaption>${options.caption || footTitle(side)}</figcaption></figure>`;
 }
 
-// Les deux plantes côte à côte. options : interactif, petit, + options de plante().
-export const deuxPieds = (niveaux, options = {}) =>
-  `<div class="feet ${options.interactif ? 'int' : ''} ${options.petit ? 'sm' : ''}">${plante('G', niveaux, options)}${plante('D', niveaux, options)}</div>`;
+// Both soles side by side. options: interactive, small, + options of sole().
+export const bothFeet = (levels, options = {}) =>
+  `<div class="feet ${options.interactive ? 'int' : ''} ${options.small ? 'sm' : ''}">${sole('L', levels, options)}${sole('R', levels, options)}</div>`;
 
-// Points MTC (liste de js/data/foot-points.js), en coordonnées d'écran.
-// actif : un code, ou une liste de codes (plusieurs points cochés).
-export function pointsSvg(liste, cote, actif) {
-  return liste.map(p => {
-    const on = Array.isArray(actif) ? actif.includes(p.code) : p.code === actif, x = cote === 'G' ? 200 - p.x : p.x, y = p.y;
-    let pos = p.etiquette || (x > 150 ? 'gauche' : 'droite');
-    if (cote === 'G' && (pos === 'gauche' || pos === 'droite')) pos = pos === 'gauche' ? 'droite' : 'gauche';
-    const [tx, ty, ancre] = { droite: [x + 13, y, 'start'], gauche: [x - 13, y, 'end'], dessus: [x, y - 14, 'middle'], dessous: [x, y + 16, 'middle'] }[pos];
+// TCM points (list from js/data/foot-points.js), in screen coordinates.
+// active: one code, or a list of codes (several ticked points).
+export function pointsSvg(list, side, active) {
+  return list.map(p => {
+    const on = Array.isArray(active) ? active.includes(p.code) : p.code === active, x = side === 'L' ? 200 - p.x : p.x, y = p.y;
+    let pos = p.label || (x > 150 ? 'left' : 'right');
+    if (side === 'L' && (pos === 'left' || pos === 'right')) pos = pos === 'left' ? 'right' : 'left';
+    const [tx, ty, anchor] = { right: [x + 13, y, 'start'], left: [x - 13, y, 'end'], above: [x, y - 14, 'middle'], below: [x, y + 16, 'middle'] }[pos];
     return `<g data-p="${p.code}"><circle cx="${x}" cy="${y}" r="16" fill="transparent"/>`
-      + `<circle cx="${x}" cy="${y}" r="${on ? 9 : 6}" fill="${on ? POINT.couleurActif : POINT.couleur}" stroke="var(--card)" stroke-width="2"/>`
-      + `<text class="zl point-nom ${on ? 'on' : ''}" x="${tx}" y="${ty}" text-anchor="${ancre}" dominant-baseline="middle">${p.code}</text></g>`;
+      + `<circle cx="${x}" cy="${y}" r="${on ? 9 : 6}" fill="${on ? POINT.activeColor : POINT.color}" stroke="var(--card)" stroke-width="2"/>`
+      + `<text class="zone-label point-label ${on ? 'on' : ''}" x="${tx}" y="${ty}" text-anchor="${anchor}" dominant-baseline="middle">${p.code}</text></g>`;
   }).join('');
 }
 
-// Dessus du pied, avec cheville, ongles et repères. options : pardessus, legende.
-export function dessus(cote, options = {}) {
-  const ongles = ONGLES.map(([cx, cy, rx, ry]) => `<ellipse class="repere" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`).join('');
-  const reperes = REPERES_DESSUS.map(d => `<path class="repere pointille" d="${d}"/>`).join('');
-  return `<figure><svg viewBox="0 0 200 470" role="img" aria-label="${T.pied.dessus}">${miroir(cote)}<path class="foot" d="${DESSUS_CORPS}"/>${ORTEILS.map(o => `<path class="foot" d="${o}"/>`).join('')}${ongles}${reperes}</g>${options.pardessus || ''}</svg><figcaption>${options.legende || T.pied.dessus}</figcaption></figure>`;
+// Top of the foot, with ankle, nails and landmarks. options: overlay, caption.
+export function topView(side, options = {}) {
+  const nails = NAILS.map(([cx, cy, rx, ry]) => `<ellipse class="guide" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`).join('');
+  const guides = TOP_GUIDES.map(d => `<path class="guide dotted" d="${d}"/>`).join('');
+  return `<figure><svg viewBox="0 0 200 470" role="img" aria-label="${T.foot.top}">${mirror(side)}<path class="foot" d="${TOP_BODY}"/>${TOES.map(t => `<path class="foot" d="${t}"/>`).join('')}${nails}${guides}</g>${options.overlay || ''}</svg><figcaption>${options.caption || T.foot.top}</figcaption></figure>`;
 }
 
-/* ---------- Légendes ---------- */
+/* ---------- Legends ---------- */
 
-export function legendeSensibilite(avecSystemes = true) {
-  const niveaux = T.sensibilite.niveaux.slice(1)
-    .map((n, i) => `<span><i style="background:${SENSIBILITE.couleurs[i + 1]}"></i>${n}</span>`).join('');
-  const systemes = avecSystemes && CONFIG.styleCarte === 'C'
-    ? `<div class="legend" style="margin-top:6px">${Object.values(SYSTEMES).map(s => `<span><i style="background:${s.couleur};border:0"></i>${s.nom}</span>`).join('')}</div>`
+export function sensitivityLegend(withSystems = true) {
+  const levels = T.sensitivity.levels.slice(1)
+    .map((n, i) => `<span><i style="background:${SENSITIVITY.colors[i + 1]}"></i>${n}</span>`).join('');
+  const systems = withSystems && CONFIG.mapStyle === 'system'
+    ? `<div class="legend" style="margin-top:6px">${Object.values(SYSTEMS).map(s => `<span><i style="background:${s.color};border:0"></i>${s.name}</span>`).join('')}</div>`
     : '';
-  return `<div class="legend"><strong>${T.sensibilite.titre}</strong>${niveaux}</div>${systemes}`;
+  return `<div class="legend"><strong>${T.sensitivity.title}</strong>${levels}</div>${systems}`;
 }

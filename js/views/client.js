@@ -1,170 +1,177 @@
-// Écran « Fiche client » : en-tête, chiffres clés, séances, évolution, fiche et contre-indications.
+// "Client file" screen: header, key figures, sessions, follow-up, details and contraindications.
 
 import { T } from '../i18n/index.js';
-import { SENSIBILITE } from '../config.js';
-import { CONTRE_INDICATIONS } from '../data/practice.js';
-import { store, enregistrer, client, seancesDe } from '../utils/storage.js';
-import { $, $$, app, message, allerA, boutonConfirme } from '../utils/dom.js';
-import { esc, pluriel, identifiant } from '../utils/text.js';
-import { aujourdhui, dateLongue, dateCourte, age } from '../utils/dates.js';
-import { deuxPieds, zoneDeCle } from '../components/foot.js';
-import { icone } from '../components/icons.js';
-import { initiales } from './clients.js';
+import { SENSITIVITY } from '../config.js';
+import { CONTRAINDICATIONS, contraindicationLabel } from '../data/practice.js';
+import { store, save, getClient, sessionsOf } from '../utils/storage.js';
+import { $, $$, app, message, goTo, confirmButton } from '../utils/dom.js';
+import { esc, plural, newId } from '../utils/text.js';
+import { today, longDate, shortDate, age } from '../utils/dates.js';
+import { bothFeet, zoneFromKey } from '../components/foot.js';
+import { icon } from '../components/icons.js';
+import { initials } from './clients.js';
 
-const CHAMPS_COURTS = [['nom'], ['naissance', 'date'], ['tel', 'tel'], ['email', 'email']];
-const CHAMPS_LONGS = ['motif', 'antecedents', 'traitements'];
-const niveaux = T.sensibilite.niveaux;
+const SHORT_FIELDS = [['name'], ['birthDate', 'date'], ['phone', 'tel'], ['email', 'email']];
+const LONG_FIELDS = ['reason', 'history', 'treatments'];
+const levels = T.sensitivity.levels;
 const C = T.client;
 
-const nbSensibles = s => Object.values(s.zones).filter(v => v > 0).length;
-const joursDepuis = date => Math.round((new Date(aujourdhui() + 'T12:00') - new Date(date + 'T12:00')) / 86400000);
+const sensitiveCount = s => Object.values(s.zones).filter(v => v > 0).length;
+const daysSince = date => Math.round((new Date(today() + 'T12:00') - new Date(date + 'T12:00')) / 86400000);
 
-// Ouvre une nouvelle séance (brouillon) pour ce client.
-export function commencerSeance(clientId) {
-  store.brouillon = { id: identifiant('s'), clientId, date: aujourdhui(), motif: '', zones: {}, points: [], notes: { avant: '', obs: '', reactions: '', conseils: '' } };
-  allerA('seance-' + store.brouillon.id);
+// Opens a new session (draft) for this client.
+export function startSession(clientId) {
+  store.draft = { id: newId('s'), clientId, date: today(), reason: '', zones: {}, points: [], notes: { before: '', observations: '', reactions: '', advice: '' } };
+  goTo('session-' + store.draft.id);
 }
 
-/* ---------- Dernière séance et suivi ---------- */
+/* ---------- Last session and follow-up ---------- */
 
-// Libellé court d'une zone : « Foie · droit ».
-function libelle(cle) {
-  const r = zoneDeCle(cle);
-  return r ? `${esc(r.zone.nom)} <span class="mut">· ${r.cote === 'G' ? 'gauche' : 'droit'}</span>` : esc(cle);
+// Short label of a zone: "Foie · droit".
+function zoneLabel(key) {
+  const r = zoneFromKey(key);
+  return r ? `${esc(r.zone.name)} <span class="muted">· ${T.foot.shortSide[r.side]}</span>` : esc(key);
 }
 
-// Tendance d'une zone entre la séance d'avant (a) et la dernière (b).
-function tendance(a, b) {
-  if (!a && b) return ['nouvelle', C.tendances.nouvelle];
-  if (b < a) return ['mieux', C.tendances.mieux];
-  if (b > a) return ['pire', C.tendances.pire];
-  return ['stable', C.tendances.stable];
+// Trend of a zone between the previous session (a) and the last one (b).
+function trend(a, b) {
+  if (!a && b) return ['new', C.trends.new];
+  if (b < a) return ['better', C.trends.better];
+  if (b > a) return ['worse', C.trends.worse];
+  return ['stable', C.trends.stable];
 }
 
-function blocDerniere(ss) {
+function lastSessionBlock(ss) {
   if (!ss.length) return '';
-  const der = ss[ss.length - 1], avant = ss[ss.length - 2];
-  const cles = Object.keys(der.zones).filter(k => der.zones[k] > 0).sort((a, b) => der.zones[b] - der.zones[a]);
-  const lignes = cles.map(k => {
-    const n = der.zones[k];
-    const t = avant ? tendance(avant.zones[k] || 0, n) : null;
-    return `<div class="ligne" style="min-height:48px;padding:10px 12px"><span class="pastille-couleur" style="width:12px;height:12px;background:${SENSIBILITE.couleurs[n]}"></span>
-      <span class="corps"><span class="titre">${libelle(k)}</span> <span class="mut">· ${niveaux[n].toLowerCase()}</span></span>
-      ${t ? `<span class="tendance ${t[0]}">${t[1]}</span>` : ''}</div>`;
-  }).join('') || `<p class="mut">${C.aucuneZone}</p>`;
-  let chiffres = '';
-  if (avant) {
-    const toutes = new Set([...Object.keys(avant.zones), ...Object.keys(der.zones)]);
-    let mieux = 0, nouvelles = 0, disparues = 0;
-    toutes.forEach(k => {
-      const a = avant.zones[k] || 0, b = der.zones[k] || 0;
-      if (a && !b) disparues++; else if (!a && b) nouvelles++; else if (b < a) mieux++;
+  const last = ss[ss.length - 1], previous = ss[ss.length - 2];
+  const keys = Object.keys(last.zones).filter(k => last.zones[k] > 0).sort((a, b) => last.zones[b] - last.zones[a]);
+  const rows = keys.map(k => {
+    const n = last.zones[k];
+    const t = previous ? trend(previous.zones[k] || 0, n) : null;
+    return `<div class="item" style="min-height:48px;padding:10px 12px"><span class="dot" style="width:12px;height:12px;background:${SENSITIVITY.colors[n]}"></span>
+      <span class="item-body"><span class="item-title">${zoneLabel(k)}</span> <span class="muted">· ${levels[n].toLowerCase()}</span></span>
+      ${t ? `<span class="trend ${t[0]}">${t[1]}</span>` : ''}</div>`;
+  }).join('') || `<p class="muted">${C.noZone}</p>`;
+  let counts = '';
+  if (previous) {
+    const all = new Set([...Object.keys(previous.zones), ...Object.keys(last.zones)]);
+    let better = 0, added = 0, gone = 0;
+    all.forEach(k => {
+      const a = previous.zones[k] || 0, b = last.zones[k] || 0;
+      if (a && !b) gone++; else if (!a && b) added++; else if (b < a) better++;
     });
-    chiffres = `<div class="tuiles trois" style="margin-top:10px">
-      <div class="tuile petite menthe"><span class="tuile-chiffre">${mieux}</span><span class="tuile-sous">${C.nbMieux}</span></div>
-      <div class="tuile petite" style="background:var(--alerte);color:var(--alerte-texte)"><span class="tuile-chiffre">${nouvelles}</span><span class="tuile-sous">${C.nbNouvelles}</span></div>
-      <div class="tuile petite" style="background:var(--card);color:var(--ink)"><span class="tuile-chiffre">${disparues}</span><span class="tuile-sous">${C.nbDisparues}</span></div>
+    counts = `<div class="tiles three" style="margin-top:10px">
+      <div class="tile small mint"><span class="tile-number">${better}</span><span class="tile-sub">${C.countBetter}</span></div>
+      <div class="tile small" style="background:var(--alert);color:var(--alert-ink)"><span class="tile-number">${added}</span><span class="tile-sub">${C.countNew}</span></div>
+      <div class="tile small" style="background:var(--card);color:var(--ink)"><span class="tile-number">${gone}</span><span class="tile-sub">${C.countGone}</span></div>
     </div>`;
   }
-  const sous = avant ? C.compareeA(dateLongue(der.date)) + dateLongue(avant.date) : C.seule(dateLongue(der.date));
-  return `<h2 class="section" style="margin-bottom:2px">${C.derniere}</h2><p class="mut" style="margin:0 0 10px">${sous}</p>
-    <div class="lignes">${lignes}</div>${chiffres}`;
+  const sub = previous ? C.comparedTo(longDate(last.date)) + longDate(previous.date) : C.first(longDate(last.date));
+  return `<h2 class="section" style="margin-bottom:2px">${C.last}</h2><p class="muted" style="margin:0 0 10px">${sub}</p>
+    <div class="list">${rows}</div>${counts}`;
 }
 
-let suiviChoisi = null;   // zone sélectionnée dans le tableau de suivi
+let trackedZone = null;   // zone selected in the follow-up table
 
-function blocSuivi(ss) {
+function trackingBlock(ss) {
   if (ss.length < 2) return '';
-  const colonnes = ss.slice(-8);   // les 8 dernières séances
-  const der = colonnes[colonnes.length - 1];
-  const cles = [...new Set(colonnes.flatMap(s => Object.keys(s.zones).filter(k => s.zones[k] > 0)))]
-    .sort((a, b) => (der.zones[b] || 0) - (der.zones[a] || 0) || Math.max(...colonnes.map(s => s.zones[b] || 0)) - Math.max(...colonnes.map(s => s.zones[a] || 0)));
-  const grille = `grid-template-columns:minmax(120px,1fr) repeat(${colonnes.length},34px)`;
-  const entete = `<div class="suivi-ligne" style="${grille}"><span></span>${colonnes.map(s => `<span class="suivi-date">${dateCourte(s.date)}</span>`).join('')}</div>`;
-  const lignes = cles.map(k => `<button class="suivi-ligne ${suiviChoisi === k ? 'on' : ''}" style="${grille}" data-suivi="${k}" aria-pressed="${suiviChoisi === k}">
-      <span class="suivi-nom">${libelle(k)}</span>${colonnes.map(s => `<span class="suivi-case" style="background:${SENSIBILITE.couleurs[s.zones[k] || 0] || 'var(--zone-plein)'}"></span>`).join('')}</button>`).join('');
-  const legende = `<div class="legend gauche" style="margin-top:8px">${niveaux.map((n, i) => `<span><i style="border-radius:3px;background:${SENSIBILITE.couleurs[i] || 'var(--zone-plein)'}"></i>${i ? n : C.rien}</span>`).join('')}</div>`;
-  const detail = suiviChoisi ? `<div class="pieds-fond" style="margin-top:12px">${deuxPieds({}, { petit: true, surbrillance: suiviChoisi, sansNoms: true })}
-      <p style="text-align:center;margin:8px 0 0"><strong>${libelle(suiviChoisi)}</strong><br><span class="mut">${C.parcours}${colonnes.map(s => s.zones[suiviChoisi] ? niveaux[s.zones[suiviChoisi]].toLowerCase() : '—').join(' → ')}</span></p></div>` : '';
-  return `<h2 class="section" style="margin-bottom:2px">${C.suivi}</h2><p class="mut" style="margin:0 0 10px">${C.suiviAide}</p>
-    <div class="card" style="padding:12px"><div class="scroll">${entete}${lignes}</div>${legende}</div>${detail}`;
+  const columns = ss.slice(-8);   // the last 8 sessions
+  const last = columns[columns.length - 1];
+  const peak = k => Math.max(...columns.map(s => s.zones[k] || 0));
+  const keys = [...new Set(columns.flatMap(s => Object.keys(s.zones).filter(k => s.zones[k] > 0)))]
+    .sort((a, b) => (last.zones[b] || 0) - (last.zones[a] || 0) || peak(b) - peak(a));
+  const grid = `grid-template-columns:minmax(120px,1fr) repeat(${columns.length},34px)`;
+  const header = `<div class="track-row" style="${grid}"><span></span>${columns.map(s => `<span class="track-date">${shortDate(s.date)}</span>`).join('')}</div>`;
+  const rows = keys.map(k => `<button class="track-row ${trackedZone === k ? 'on' : ''}" style="${grid}" data-track="${k}" aria-pressed="${trackedZone === k}">
+      <span class="track-name">${zoneLabel(k)}</span>${columns.map(s => `<span class="track-cell" style="background:${SENSITIVITY.colors[s.zones[k] || 0] || 'var(--zone-fill)'}"></span>`).join('')}</button>`).join('');
+  const legend = `<div class="legend left" style="margin-top:8px">${levels.map((n, i) => `<span><i style="border-radius:3px;background:${SENSITIVITY.colors[i] || 'var(--zone-fill)'}"></i>${i ? n : C.nothing}</span>`).join('')}</div>`;
+  const detail = trackedZone ? `<div class="feet-panel" style="margin-top:12px">${bothFeet({}, { small: true, highlight: trackedZone, noLabels: true })}
+      <p style="text-align:center;margin:8px 0 0"><strong>${zoneLabel(trackedZone)}</strong><br><span class="muted">${C.course}${columns.map(s => s.zones[trackedZone] ? levels[s.zones[trackedZone]].toLowerCase() : '—').join(' → ')}</span></p></div>` : '';
+  return `<h2 class="section" style="margin-bottom:2px">${C.tracking}</h2><p class="muted" style="margin:0 0 10px">${C.trackingHelp}</p>
+    <div class="card" style="padding:12px"><div class="scroll">${header}${rows}</div>${legend}</div>${detail}`;
 }
 
-/* ---------- Écran ---------- */
+/* ---------- Screen ---------- */
 
-function ligneSeance(s) {
-  const n = nbSensibles(s);
+function sessionRow(s) {
+  const n = sensitiveCount(s);
   const pts = s.points.length ? ' · ' + s.points.join(', ') : '';
-  return `<a class="ligne" href="#seance-${s.id}"><span class="corps"><span class="titre">${dateLongue(s.date)}</span><br>
-    <span class="sous">${esc(s.motif) || '—'} · ${pluriel(n, C.zoneSensible, C.zonesSensibles)}${pts}</span></span>${icone('suite')}</a>`;
+  return `<a class="item" href="#session-${s.id}"><span class="item-body"><span class="item-title">${longDate(s.date)}</span><br>
+    <span class="item-sub">${esc(s.reason) || '—'} · ${plural(n, C.sensitiveZone, C.sensitiveZones)}${pts}</span></span>${icon('chevron')}</a>`;
 }
 
-function tuilesChiffres(ss) {
+function keyFigures(ss) {
   if (!ss.length) return '';
-  const der = ss[ss.length - 1];
-  return `<div class="tuiles trois" style="margin-bottom:12px">
-    <div class="tuile petite nuit"><span class="tuile-chiffre">${ss.length}</span><span class="tuile-sous">${C.statSeances(ss.length)}</span></div>
-    <div class="tuile petite menthe"><span class="tuile-chiffre">${nbSensibles(der)}</span><span class="tuile-sous">${C.statSensibles}</span></div>
-    <div class="tuile petite jaune"><span class="tuile-chiffre">${C.ilYa(joursDepuis(der.date))}</span><span class="tuile-sous">${C.statDerniere}</span></div>
+  const last = ss[ss.length - 1];
+  return `<div class="tiles three" style="margin-bottom:12px">
+    <div class="tile small night"><span class="tile-number">${ss.length}</span><span class="tile-sub">${C.statSessions(ss.length)}</span></div>
+    <div class="tile small mint"><span class="tile-number">${sensitiveCount(last)}</span><span class="tile-sub">${C.statSensitive}</span></div>
+    <div class="tile small yellow"><span class="tile-number">${C.ago(daysSince(last.date))}</span><span class="tile-sub">${C.statLast}</span></div>
   </div>`;
 }
 
-export function afficherClient(id) {
-  const c = client(id);
-  if (afficherClient.dernier !== id) { suiviChoisi = null; afficherClient.dernier = id; }
-  if (!c) { allerA('clients'); return; }
-  const ss = seancesDe(id);
-  const a = age(c.naissance);
-  const sousTitre = [a !== null ? a + C.ans : '', c.motif].filter(Boolean).map(esc).join(' · ');
+let shownClientId = null;
+
+export function showClient(id) {
+  const c = getClient(id);
+  if (shownClientId !== id) { trackedZone = null; shownClientId = id; }
+  if (!c) { goTo('clients'); return; }
+  const ss = sessionsOf(id);
+  const a = age(c.birthDate);
+  const subtitle = [a !== null ? a + C.years : '', c.reason].filter(Boolean).map(esc).join(' · ');
+  const contraindications = c.contraindications.map(contraindicationLabel);
 
   app().innerHTML = `
-    <a class="back" href="#clients">${icone('retour')}${C.retour}</a>
+    <a class="back" href="#clients">${icon('back')}${C.back}</a>
     <div class="row" style="margin:4px 0 16px;flex-wrap:nowrap">
-      <span class="avatar grand">${esc(initiales(c.nom))}</span>
-      <div><h1 style="font-size:clamp(26px,6vw,34px);font-weight:800">${esc(c.nom)}</h1><div class="mut">${sousTitre}</div></div>
+      <span class="avatar big">${esc(initials(c.name))}</span>
+      <div><h1 style="font-size:clamp(26px,6vw,34px);font-weight:800">${esc(c.name)}</h1><div class="muted">${subtitle}</div></div>
     </div>
-    ${c.ci.length ? `<div class="alert">${icone('alerte')}<span><strong>${C.ciSignalees}</strong> ${c.ci.map(esc).join(', ')}</span></div>` : ''}
-    ${tuilesChiffres(ss)}
-    <button class="pri large" id="news">${icone('plus')} ${C.nouvelleSeance}</button>
+    ${contraindications.length ? `<div class="alert">${icon('alert')}<span><strong>${C.contraindicationsFlagged}</strong> ${contraindications.map(esc).join(', ')}</span></div>` : ''}
+    ${keyFigures(ss)}
+    <button class="pri large" id="new-session">${icon('plus')} ${C.newSession}</button>
 
-    <h2 class="section">${C.seances}</h2>
-    <div class="lignes">${ss.slice().reverse().map(ligneSeance).join('') || `<p class="mut">${C.aucuneSeance}</p>`}</div>
+    <h2 class="section">${C.sessions}</h2>
+    <div class="list">${ss.slice().reverse().map(sessionRow).join('') || `<p class="muted">${C.noSession}</p>`}</div>
 
-    ${blocDerniere(ss)}
-    <div id="suivi">${blocSuivi(ss)}</div>
+    ${lastSessionBlock(ss)}
+    <div id="tracking">${trackingBlock(ss)}</div>
 
-    <h2 class="section">${C.fiche}</h2>
+    <h2 class="section">${C.file}</h2>
     <div class="card">
-      <div class="grid">${CHAMPS_COURTS.map(([k, type]) => `<div><label for="f-${k}">${C.champs[k]}</label><input id="f-${k}" data-f="${k}" type="${type || 'text'}" value="${esc(c[k])}"></div>`).join('')}</div>
-      ${CHAMPS_LONGS.map(k => `<div style="margin-top:12px"><label for="f-${k}">${C.champs[k]}</label><textarea id="f-${k}" data-f="${k}">${esc(c[k])}</textarea></div>`).join('')}
-      <h3 style="margin:18px 0 4px">${C.ci}</h3><p class="mut" style="margin:0 0 10px">${C.ciAide}</p>
-      <div>${CONTRE_INDICATIONS.map(x => `<button class="chip ${c.ci.includes(x) ? 'on' : ''}" data-ci="${esc(x)}" aria-pressed="${c.ci.includes(x)}">${esc(x)}</button>`).join('')}</div>
-      <div class="row" style="margin-top:16px"><button class="pri" id="savec">${C.enregistrer}</button><button id="delc" style="background:var(--surf)">${C.supprimer}</button><span id="msg" class="mut"></span></div>
+      <div class="grid">${SHORT_FIELDS.map(([k, type]) => `<div><label for="f-${k}">${C.fields[k]}</label><input id="f-${k}" data-field="${k}" type="${type || 'text'}" value="${esc(c[k])}"></div>`).join('')}</div>
+      ${LONG_FIELDS.map(k => `<div style="margin-top:12px"><label for="f-${k}">${C.fields[k]}</label><textarea id="f-${k}" data-field="${k}">${esc(c[k])}</textarea></div>`).join('')}
+      <h3 style="margin:18px 0 4px">${C.contraindications}</h3><p class="muted" style="margin:0 0 10px">${C.contraindicationsHelp}</p>
+      <div>${CONTRAINDICATIONS.map(x => {
+        const on = c.contraindications.includes(x.id);
+        return `<button class="chip ${on ? 'on' : ''}" data-contra="${x.id}" aria-pressed="${on}">${esc(x.label)}</button>`;
+      }).join('')}</div>
+      <div class="row" style="margin-top:16px"><button class="pri" id="save-client">${C.save}</button><button id="delete-client" style="background:var(--surf)">${C.delete}</button><span id="msg" class="muted"></span></div>
     </div>`;
 
-  $$('[data-ci]').forEach(b => b.onclick = () => {
-    const v = b.dataset.ci;
-    c.ci = c.ci.includes(v) ? c.ci.filter(x => x !== v) : [...c.ci, v];
-    enregistrer(); afficherClient(id);
+  $$('[data-contra]').forEach(b => b.onclick = () => {
+    const v = b.dataset.contra;
+    c.contraindications = c.contraindications.includes(v) ? c.contraindications.filter(x => x !== v) : [...c.contraindications, v];
+    save(); showClient(id);
   });
-  $('savec').onclick = () => {
-    $$('[data-f]').forEach(i => { c[i.dataset.f] = i.value.trim(); });
-    if (!c.nom) c.nom = T.clients.sansNom;
-    enregistrer(); afficherClient(id); message(C.enregistree);
+  $('save-client').onclick = () => {
+    $$('[data-field]').forEach(i => { c[i.dataset.field] = i.value.trim(); });
+    if (!c.name) c.name = T.clients.noName;
+    save(); showClient(id); message(C.saved);
   };
-  boutonConfirme('delc', T.commun.confirmerSuppression, () => {
+  confirmButton('delete-client', T.common.confirmDelete, () => {
     store.db.clients = store.db.clients.filter(x => x.id !== id);
-    store.db.seances = store.db.seances.filter(s => s.clientId !== id);
-    enregistrer(); allerA('clients');
+    store.db.sessions = store.db.sessions.filter(s => s.clientId !== id);
+    save(); goTo('clients');
   });
-  $('news').onclick = () => commencerSeance(id);
-  activerSuivi(ss);
+  $('new-session').onclick = () => startSession(id);
+  enableTracking(ss);
 }
 
-function activerSuivi(ss) {
-  $$('[data-suivi]').forEach(b => b.onclick = () => {
-    suiviChoisi = suiviChoisi === b.dataset.suivi ? null : b.dataset.suivi;
-    $('suivi').innerHTML = blocSuivi(ss);
-    activerSuivi(ss);
+function enableTracking(ss) {
+  $$('[data-track]').forEach(b => b.onclick = () => {
+    trackedZone = trackedZone === b.dataset.track ? null : b.dataset.track;
+    $('tracking').innerHTML = trackingBlock(ss);
+    enableTracking(ss);
   });
 }

@@ -1,51 +1,50 @@
-// Écran « Accueil » : date, tuiles d'accès rapide, méridien de l'heure, clients récents.
+// "Home" screen: date, quick-access tiles, meridian of the hour, recent clients.
 
 import { T } from '../i18n/index.js';
 import { CONFIG } from '../config.js';
-import { MERIDIENS, ELEMENTS } from '../data/meridians.js';
-import { store, seancesDe } from '../utils/storage.js';
+import { MERIDIANS, ELEMENTS, elementName } from '../data/meridians.js';
+import { store, sessionsOf } from '../utils/storage.js';
 import { app } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
-import { dateCourte } from '../utils/dates.js';
-import { icone } from '../components/icons.js';
-import { ligneClient } from './clients.js';
-import { scoreRevision } from './quiz.js';
+import { icon } from '../components/icons.js';
+import { clientRow } from './clients.js';
+import { quizScore } from './quiz.js';
 
-// Méridien dont c'est l'heure sur l'horloge circadienne (chaque méridien couvre 2 h).
-export function meridienDeLheure(heure = new Date().getHours()) {
-  return MERIDIENS.find(m => m.heures && (heure - m.heures[0] + 24) % 24 < 2);
+// Meridian whose time it is on the circadian clock (each meridian covers 2 hours).
+export function meridianOfTheHour(hour = new Date().getHours()) {
+  return MERIDIANS.find(m => m.hours && (hour - m.hours[0] + 24) % 24 < 2);
 }
 
-function clientsRecents() {
+function recentClients() {
   return store.db.clients
-    .map(c => { const ss = seancesDe(c.id); return { c, derniere: ss.length ? ss[ss.length - 1].date : '' }; })
-    .sort((a, b) => (a.derniere < b.derniere ? 1 : -1))
-    .slice(0, CONFIG.clientsRecents)
+    .map(c => { const ss = sessionsOf(c.id); return { c, last: ss.length ? ss[ss.length - 1].date : '' }; })
+    .sort((a, b) => (a.last < b.last ? 1 : -1))
+    .slice(0, CONFIG.recentClients)
     .map(x => x.c);
 }
 
-export function afficherAccueil() {
-  const A = T.accueil;
-  const date = new Date().toLocaleDateString(CONFIG.langue, { weekday: 'long', day: 'numeric', month: 'long' });
-  const m = meridienDeLheure();
-  const score = scoreRevision();
-  const recents = clientsRecents();
+export function showHome() {
+  const H = T.home;
+  const date = new Date().toLocaleDateString(CONFIG.locale, { weekday: 'long', day: 'numeric', month: 'long' });
+  const m = meridianOfTheHour();
+  const score = quizScore();
+  const recent = recentClients();
 
   app().innerHTML = `
-    <p class="mut" style="margin:6px 0 0">${esc(date.charAt(0).toUpperCase() + date.slice(1))}</p>
-    <div class="pagehead"><h1>${A.bonjour}</h1></div>
+    <p class="muted" style="margin:6px 0 0">${esc(date.charAt(0).toUpperCase() + date.slice(1))}</p>
+    <div class="pagehead"><h1>${H.hello}</h1></div>
 
-    <div class="tuiles">
-      <a class="tuile corail" href="#nouvelle">${icone('plus')}<span class="tuile-titre">${A.nouvelleSeance}</span></a>
-      <a class="tuile nuit" href="#carte">${icone('pied')}<span><span class="tuile-titre">${A.carte}</span><br><span class="tuile-sous">${A.carteSous}</span></span></a>
-      <a class="tuile jaune" href="#atlas">${icone('atlas')}<span><span class="tuile-titre">${A.atlas}</span><br><span class="tuile-sous">${A.atlasSous(MERIDIENS.length)}</span></span></a>
-      <a class="tuile menthe" href="#quiz">${icone('revision')}<span><span class="tuile-titre">${A.revision}</span><br><span class="tuile-sous">${A.revisionSous(score.justes, score.total)}</span></span></a>
-      ${m ? `<a class="tuile large" href="#atlas" style="background:var(--card);color:var(--ink)">
-        <span class="meridien-code" style="background:${ELEMENTS[m.element]}">${m.code}</span>
-        <span><span class="etiquette" style="color:var(--mut)">${A.meridienHeure}</span><br>
-        <strong>${esc(m.nom)}</strong> <span class="mut">· ${m.element} · ${T.atlas.heures(m.heures)}</span></span></a>` : ''}
+    <div class="tiles">
+      <a class="tile coral" href="#new-session">${icon('plus')}<span class="tile-title">${H.newSession}</span></a>
+      <a class="tile night" href="#map">${icon('foot')}<span><span class="tile-title">${H.map}</span><br><span class="tile-sub">${H.mapSub}</span></span></a>
+      <a class="tile yellow" href="#atlas">${icon('atlas')}<span><span class="tile-title">${H.atlas}</span><br><span class="tile-sub">${H.atlasSub(MERIDIANS.length)}</span></span></a>
+      <a class="tile mint" href="#quiz">${icon('quiz')}<span><span class="tile-title">${H.quiz}</span><br><span class="tile-sub">${H.quizSub(score.right, score.total)}</span></span></a>
+      ${m ? `<a class="tile large" href="#atlas" style="background:var(--card);color:var(--ink)">
+        <span class="meridian-code" style="background:${ELEMENTS[m.element].color}">${m.code}</span>
+        <span><span class="eyebrow" style="color:var(--muted)">${H.meridianNow}</span><br>
+        <strong>${esc(m.name)}</strong> <span class="muted">· ${elementName(m)} · ${T.atlas.hours(m.hours)}</span></span></a>` : ''}
     </div>
 
-    <div class="between section"><h2 style="margin:0">${A.recents}</h2><a href="#clients" style="font-weight:600;text-decoration:none">${A.toutVoir}</a></div>
-    <div class="lignes">${recents.map(ligneClient).join('') || `<p class="mut">${A.aucunClient}</p>`}</div>`;
+    <div class="between section"><h2 style="margin:0">${H.recent}</h2><a href="#clients" style="font-weight:600;text-decoration:none">${H.seeAll}</a></div>
+    <div class="list">${recent.map(c => clientRow(c)).join('') || `<p class="muted">${H.noClient}</p>`}</div>`;
 }

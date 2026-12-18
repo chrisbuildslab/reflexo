@@ -1,50 +1,50 @@
-// Écran « Clients » : liste, recherche, accès à la sauvegarde.
+// "Clients" screen: list, search, access to backup.
 
 import { T } from '../i18n/index.js';
-import { store, enregistrer, seancesDe } from '../utils/storage.js';
-import { $, app, allerA, rechercheVive } from '../utils/dom.js';
-import { esc, pluriel, identifiant } from '../utils/text.js';
-import { dateCourte } from '../utils/dates.js';
-import { icone } from '../components/icons.js';
+import { store, save, sessionsOf } from '../utils/storage.js';
+import { $, app, goTo, liveSearch } from '../utils/dom.js';
+import { esc, plural, newId } from '../utils/text.js';
+import { shortDate } from '../utils/dates.js';
+import { icon } from '../components/icons.js';
 
-let recherche = '';
+let query = '';
 
-export const initiales = nom => nom.split(/\s+/).filter(Boolean).slice(0, 2).map(m => m[0].toUpperCase()).join('');
+export const initials = name => name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 
-// Ligne d'un client (liste, accueil). options.choix : bouton pour choisir le client au lieu d'un lien.
-export function ligneClient(c, options = {}) {
-  const ss = seancesDe(c.id), derniere = ss[ss.length - 1];
-  const sous = [
-    derniere ? T.clients.derniereSeance + dateCourte(derniere.date) : T.clients.aucuneSeance,
-    c.ci.length ? `<span class="attention">${pluriel(c.ci.length, T.clients.contreIndication)}</span>` : '',
+// Row of a client (list, home). options.pick: a button to pick the client instead of a link.
+export function clientRow(c, options = {}) {
+  const ss = sessionsOf(c.id), last = ss[ss.length - 1];
+  const sub = [
+    last ? T.clients.lastSession + shortDate(last.date) : T.clients.noSession,
+    c.contraindications.length ? `<span class="warning">${plural(c.contraindications.length, T.clients.contraindication)}</span>` : '',
   ].filter(Boolean).join(' · ');
-  const contenu = `<span class="avatar">${esc(initiales(c.nom))}</span>
-    <span class="corps"><span class="titre">${esc(c.nom)}</span><br><span class="sous">${sous}</span></span>${icone('suite')}`;
-  return options.choix
-    ? `<button class="ligne" data-choix="${c.id}">${contenu}</button>`
-    : `<a class="ligne" href="#client-${c.id}">${contenu}</a>`;
+  const content = `<span class="avatar">${esc(initials(c.name))}</span>
+    <span class="item-body"><span class="item-title">${esc(c.name)}</span><br><span class="item-sub">${sub}</span></span>${icon('chevron')}`;
+  return options.pick
+    ? `<button class="item" data-pick="${c.id}">${content}</button>`
+    : `<a class="item" href="#client-${c.id}">${content}</a>`;
 }
 
-export function nouveauClient() {
-  const c = { id: identifiant('c'), nom: T.clients.nomParDefaut, naissance: '', tel: '', email: '', motif: '', antecedents: '', traitements: '', ci: [] };
+export function addClient() {
+  const c = { id: newId('c'), name: T.clients.defaultName, birthDate: '', phone: '', email: '', reason: '', history: '', treatments: '', contraindications: [] };
   store.db.clients.push(c);
-  enregistrer();
+  save();
   return c;
 }
 
-export function afficherClients() {
-  const q = recherche.toLowerCase();
-  const liste = store.db.clients.filter(c => c.nom.toLowerCase().includes(q)).sort((a, b) => a.nom.localeCompare(b.nom));
+export function showClients() {
+  const q = query.toLowerCase();
+  const list = store.db.clients.filter(c => c.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
 
   app().innerHTML = `
-    <div class="pagehead"><h1>${T.clients.titre}</h1><button class="pri" id="newc">${icone('plus')} ${T.clients.nouveau}</button></div>
-    <div class="recherche" style="margin-bottom:12px">${icone('chercher')}<input id="q" type="search" placeholder="${T.clients.rechercher}" value="${esc(recherche)}" aria-label="${T.clients.rechercher}"></div>
-    <div class="lignes">${liste.map(c => ligneClient(c)).join('') || `<p class="mut">${T.clients.aucun}</p>`}</div>
-    <p class="sample" style="margin-top:12px">${T.commun.prototype}</p>
-    <a class="ligne" href="#sauvegarde" style="margin-top:20px">
-      <span class="avatar" style="background:var(--nuit);color:#fff">${icone('cadenas', 'ico petite')}</span>
-      <span class="corps"><span class="titre">${T.clients.donnees}</span><br><span class="sous">${T.clients.donneesAide}</span></span>${icone('suite')}</a>`;
+    <div class="pagehead"><h1>${T.clients.title}</h1><button class="pri" id="new-client">${icon('plus')} ${T.clients.add}</button></div>
+    <div class="search" style="margin-bottom:12px">${icon('search')}<input id="q" type="search" placeholder="${T.clients.search}" value="${esc(query)}" aria-label="${T.clients.search}"></div>
+    <div class="list">${list.map(c => clientRow(c)).join('') || `<p class="muted">${T.clients.none}</p>`}</div>
+    <p class="sample" style="margin-top:12px">${T.common.prototype}</p>
+    <a class="item" href="#backup" style="margin-top:20px">
+      <span class="avatar" style="background:var(--night);color:#fff">${icon('lock', 'ico small')}</span>
+      <span class="item-body"><span class="item-title">${T.clients.data}</span><br><span class="item-sub">${T.clients.dataHelp}</span></span>${icon('chevron')}</a>`;
 
-  rechercheVive('q', v => { recherche = v; afficherClients(); });
-  $('newc').onclick = () => { const c = nouveauClient(); allerA('client-' + c.id); };
+  liveSearch('q', v => { query = v; showClients(); });
+  $('new-client').onclick = () => { const c = addClient(); goTo('client-' + c.id); };
 }

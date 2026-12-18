@@ -1,85 +1,85 @@
-// Point d'entrée : onglets et navigation entre les écrans.
+// Entry point: tabs and navigation between screens.
 //
-// Pour ajouter un onglet : créer la vue dans js/views/, ajouter une ligne dans ONGLETS
-// (nom dans js/i18n/fr.js → nav, icône dans js/components/icons.js).
-// Pour ajouter un écran sans onglet (ex. une fiche) : ajouter une ligne dans ECRANS.
+// To add a tab: create the view in js/views/, add a line to TABS
+// (name in js/i18n/fr.js → nav, icon in js/components/icons.js).
+// To add a screen without a tab (e.g. a detail page): add a line to SCREENS.
 //
-// Au démarrage, l'écran de verrouillage s'affiche tant que les données ne sont pas déchiffrées,
-// puis à nouveau après CONFIG.verrouillageMinutes sans utilisation.
+// On start-up, the lock screen is shown until the data is decrypted,
+// and again after CONFIG.lockMinutes without use.
 
 import { T } from './i18n/index.js';
 import { CONFIG } from './config.js';
-import { estDeverrouille, verrouiller } from './utils/storage.js';
-import './utils/backup.js';   // active la sauvegarde automatique vers R2
+import { isUnlocked, lock } from './utils/storage.js';
+import './utils/backup.js';   // enables the automatic backup to R2
 import { $, $$ } from './utils/dom.js';
-import { icone } from './components/icons.js';
-import { afficherAccueil } from './views/home.js';
-import { afficherClients } from './views/clients.js';
-import { afficherClient } from './views/client.js';
-import { afficherSeance } from './views/session.js';
-import { afficherNouvelleSeance } from './views/new-session.js';
-import { afficherCarte } from './views/map.js';
-import { afficherAtlas } from './views/atlas.js';
-import { afficherRevision } from './views/quiz.js';
-import { afficherVerrou } from './views/lock.js';
-import { afficherSauvegarde, brancherVerrouillage } from './views/backup.js';
+import { icon } from './components/icons.js';
+import { showHome } from './views/home.js';
+import { showClients } from './views/clients.js';
+import { showClient } from './views/client.js';
+import { showSession } from './views/session.js';
+import { showNewSession } from './views/new-session.js';
+import { showMap } from './views/map.js';
+import { showAtlas } from './views/atlas.js';
+import { showQuiz } from './views/quiz.js';
+import { showLock } from './views/lock.js';
+import { showBackup, setLockHandler } from './views/backup.js';
 
-// Onglets visibles, dans l'ordre. id = adresse (#id).
-const ONGLETS = [
-  { id: 'accueil', nom: T.nav.accueil,  icone: 'accueil',  afficher: afficherAccueil },
-  { id: 'clients', nom: T.nav.clients,  icone: 'clients',  afficher: afficherClients },
-  { id: 'carte',   nom: T.nav.carte,    icone: 'pied',     afficher: afficherCarte },
-  { id: 'atlas',   nom: T.nav.atlas,    icone: 'atlas',    afficher: afficherAtlas },
-  { id: 'quiz',    nom: T.nav.revision, icone: 'revision', afficher: afficherRevision },
+// Visible tabs, in order. id = address (#id).
+const TABS = [
+  { id: 'home',    name: T.nav.home,    icon: 'home',    show: showHome },
+  { id: 'clients', name: T.nav.clients, icon: 'clients', show: showClients },
+  { id: 'map',     name: T.nav.map,     icon: 'foot',    show: showMap },
+  { id: 'atlas',   name: T.nav.atlas,   icon: 'atlas',   show: showAtlas },
+  { id: 'quiz',    name: T.nav.quiz,    icon: 'quiz',    show: showQuiz },
 ];
 
-// Écrans ouverts depuis un onglet : #prefixe-identifiant (ou #prefixe seul).
-const ECRANS = [
-  { prefixe: 'client-',  onglet: 'clients', afficher: afficherClient },
-  { prefixe: 'seance-',  onglet: 'clients', afficher: afficherSeance },
-  { prefixe: 'nouvelle', onglet: 'accueil', afficher: afficherNouvelleSeance },
-  { prefixe: 'sauvegarde', onglet: 'clients', afficher: afficherSauvegarde },
+// Screens opened from a tab: #prefix-id (or #prefix alone).
+const SCREENS = [
+  { prefix: 'client-',     tab: 'clients', show: showClient },
+  { prefix: 'session-',    tab: 'clients', show: showSession },
+  { prefix: 'new-session', tab: 'home',    show: showNewSession },
+  { prefix: 'backup',      tab: 'clients', show: showBackup },
 ];
 
-function navigation() {
-  document.title = T.app.titre;
+function renderNav() {
+  document.title = T.app.title;
   const nav = $('nav');
-  nav.style.setProperty('--nb-onglets', ONGLETS.length);
-  nav.innerHTML = ONGLETS.map(o => `<a href="#${o.id}" data-t="${o.id}">${icone(o.icone)}<span>${o.nom}</span></a>`).join('');
+  nav.style.setProperty('--tab-count', TABS.length);
+  nav.innerHTML = TABS.map(t => `<a href="#${t.id}" data-tab="${t.id}">${icon(t.icon)}<span>${t.name}</span></a>`).join('');
 }
 
-function afficher() {
-  if (!estDeverrouille()) { afficherVerrou(afficher); return; }
-  const hash = location.hash.slice(1) || ONGLETS[0].id;
-  const ecran = ECRANS.find(e => hash.startsWith(e.prefixe));
-  const onglet = ecran ? null : ONGLETS.find(o => o.id === hash) || ONGLETS[0];
-  const actif = ecran ? ecran.onglet : onglet.id;
+function render() {
+  if (!isUnlocked()) { showLock(render); return; }
+  const hash = location.hash.slice(1) || TABS[0].id;
+  const screen = SCREENS.find(s => hash.startsWith(s.prefix));
+  const tab = screen ? null : TABS.find(t => t.id === hash) || TABS[0];
+  const active = screen ? screen.tab : tab.id;
   $$('#nav a').forEach(a => {
-    a.classList.toggle('on', a.dataset.t === actif);
-    if (a.dataset.t === actif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    a.classList.toggle('on', a.dataset.tab === active);
+    if (a.dataset.tab === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (ecran) ecran.afficher(hash.slice(ecran.prefixe.length).replace(/^-/, ''));
-  else onglet.afficher();
+  if (screen) screen.show(hash.slice(screen.prefix.length).replace(/^-/, ''));
+  else tab.show();
   window.scrollTo(0, 0);
 }
 
-/* ---------- Verrouillage automatique ---------- */
+/* ---------- Automatic lock ---------- */
 
-let derniereActivite = Date.now();
-function verrouillerMaintenant() {
-  document.querySelector('.loupe')?.remove();
+let lastActivity = Date.now();
+function lockNow() {
+  document.querySelector('.magnifier')?.remove();
   document.body.style.overflow = '';
-  verrouiller();
-  afficher();
+  lock();
+  render();
 }
-brancherVerrouillage(verrouillerMaintenant);
-['pointerdown', 'keydown', 'scroll'].forEach(ev => window.addEventListener(ev, () => { derniereActivite = Date.now(); }, { passive: true }));
-const verifierInactivite = () => {
-  if (estDeverrouille() && Date.now() - derniereActivite > CONFIG.verrouillageMinutes * 60000) verrouillerMaintenant();
+setLockHandler(lockNow);
+['pointerdown', 'keydown', 'scroll'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true }));
+const checkInactivity = () => {
+  if (isUnlocked() && Date.now() - lastActivity > CONFIG.lockMinutes * 60000) lockNow();
 };
-setInterval(verifierInactivite, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) verifierInactivite(); });
+setInterval(checkInactivity, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkInactivity(); });
 
-navigation();
-window.addEventListener('hashchange', afficher);
-afficher();
+renderNav();
+window.addEventListener('hashchange', render);
+render();

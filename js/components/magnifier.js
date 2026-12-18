@@ -1,62 +1,62 @@
-// Loupe pour les petits écrans (téléphone) : toucher un pied l'ouvre agrandi par-dessus la page.
-// Sur grand écran, on touche directement les zones, sans loupe.
+// Magnifier for small screens (phone): touching a foot opens it enlarged over the page.
+// On large screens, zones are touched directly, without the magnifier.
 //
-// activerLoupe(conteneur, { dessiner, surZone, info, surFermeture })
-//   conteneur      élément qui contient deuxPieds(…) (chaque <figure> porte data-cote)
-//   dessiner(cote) HTML du pied agrandi (une plante())
-//   surZone(cle)   appelé quand on touche une zone (sur le petit ou le grand pied)
-//   info(cle)      texte affiché sous le pied agrandi après un toucher (facultatif)
-//   surFermeture() appelé à la fermeture de la loupe, pour redessiner l'écran (facultatif)
+// enableMagnifier(container, { draw, onZone, info, onClose })
+//   container   element holding bothFeet(…) (each <figure> has data-side)
+//   draw(side)  HTML of the enlarged foot (a sole())
+//   onZone(key) called when a zone is touched (on the small or the large foot)
+//   info(key)   text shown under the enlarged foot after a touch (optional)
+//   onClose()   called when the magnifier closes, to re-render the screen (optional)
 
 import { T } from '../i18n/index.js';
 import { esc } from '../utils/text.js';
 
-export const petitEcran = () => window.matchMedia('(max-width: 600px)').matches;
+export const isSmallScreen = () => window.matchMedia('(max-width: 600px)').matches;
 
-export function activerLoupe(conteneur, { dessiner, surZone, info, surFermeture }) {
-  if (!conteneur) return;
-  conteneur.addEventListener('click', e => {
-    const cle = e.target.dataset?.z;
-    if (!petitEcran()) { if (cle) surZone(cle); return; }
-    const figure = e.target.closest('[data-cote]');
-    if (figure) ouvrir(figure.dataset.cote, { dessiner, surZone, info, surFermeture });
+export function enableMagnifier(container, { draw, onZone, info, onClose }) {
+  if (!container) return;
+  container.addEventListener('click', e => {
+    const key = e.target.dataset?.z;
+    if (!isSmallScreen()) { if (key) onZone(key); return; }
+    const figure = e.target.closest('[data-side]');
+    if (figure) open(figure.dataset.side, { draw, onZone, info, onClose });
   });
 }
 
-function ouvrir(cote, { dessiner, surZone, info, surFermeture }) {
-  const fond = document.createElement('div');
-  fond.className = 'loupe';
-  fond.setAttribute('role', 'dialog');
-  fond.setAttribute('aria-modal', 'true');
-  fond.innerHTML = `<div class="loupe-boite">
-      <div class="between loupe-tete"><strong>${T.loupe.agrandi(cote)}</strong><button class="pri" data-fermer>${T.loupe.fermer}</button></div>
-      <div class="loupe-pied int">${dessiner(cote)}</div>
-      <div class="loupe-info" aria-live="polite"></div>
+function open(side, { draw, onZone, info, onClose }) {
+  const overlay = document.createElement('div');
+  overlay.className = 'magnifier';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.innerHTML = `<div class="magnifier-box">
+      <div class="between magnifier-head"><strong>${T.magnifier.enlarged(side)}</strong><button class="pri" data-close>${T.magnifier.close}</button></div>
+      <div class="magnifier-foot int">${draw(side)}</div>
+      <div class="magnifier-info" aria-live="polite"></div>
     </div>`;
-  document.body.appendChild(fond);
+  document.body.appendChild(overlay);
   document.body.style.overflow = 'hidden';
 
-  const fermer = () => {
-    fond.remove();
+  const close = () => {
+    overlay.remove();
     document.body.style.overflow = '';
-    document.removeEventListener('keydown', echap);
-    if (surFermeture) surFermeture();
+    document.removeEventListener('keydown', onEscape);
+    if (onClose) onClose();
   };
-  const echap = e => { if (e.key === 'Escape') fermer(); };
-  document.addEventListener('keydown', echap);
+  const onEscape = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onEscape);
 
-  fond.addEventListener('click', e => {
-    if (e.target === fond || e.target.closest('[data-fermer]')) { fermer(); return; }
-    const cle = e.target.dataset?.z;
-    if (!cle) return;
-    surZone(cle);
-    const pied = fond.querySelector('.loupe-pied');
-    const defilement = pied.scrollTop;
-    pied.innerHTML = dessiner(cote);
-    pied.scrollTop = defilement;
-    if (info) fond.querySelector('.loupe-info').textContent = info(cle);
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay || e.target.closest('[data-close]')) { close(); return; }
+    const key = e.target.dataset?.z;
+    if (!key) return;
+    onZone(key);
+    const foot = overlay.querySelector('.magnifier-foot');
+    const scroll = foot.scrollTop;
+    foot.innerHTML = draw(side);
+    foot.scrollTop = scroll;
+    if (info) overlay.querySelector('.magnifier-info').textContent = info(key);
   });
-  fond.querySelector('[data-fermer]').focus();
+  overlay.querySelector('[data-close]').focus();
 }
 
-export const aideLoupe = () => `<p class="mut que-mobile" style="text-align:center;margin:6px 0 0">${esc(T.loupe.aide)}</p>`;
+export const magnifierHelp = () => `<p class="muted mobile-only" style="text-align:center;margin:6px 0 0">${esc(T.magnifier.help)}</p>`;

@@ -1,2 +1,2 @@
-// Langue utilisée par l'interface. Pour changer de langue, importer un autre fichier ici.
+// Interface language. To change language, import another file here.
 export { T } from './fr.js';

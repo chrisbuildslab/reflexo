@@ -1,34 +1,34 @@
-// Raccourcis pour manipuler la page.
+// Page helpers.
 
 export const $ = id => document.getElementById(id);
 export const $$ = sel => document.querySelectorAll(sel);
 
-// Zone principale où chaque écran s'affiche.
+// Main area where each screen is rendered.
 export const app = () => $('app');
 
-// Message court à côté d'un bouton (élément #msg).
+// Short message next to a button (element #msg).
 export const message = t => { const m = $('msg'); if (m) m.textContent = t; };
 
-// Aller à un écran.
-export const allerA = hash => { location.hash = hash; };
+// Go to a screen.
+export const goTo = hash => { location.hash = hash; };
 
-// Champ de recherche qui redessine l'écran à chaque frappe sans perdre le curseur.
-export function rechercheVive(id, surSaisie) {
-  const champ = $(id);
-  if (!champ) return;
-  champ.oninput = () => {
-    surSaisie(champ.value);
-    const n = $(id);
-    if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); }
+// Search field that re-renders the screen on each keystroke without losing the cursor.
+export function liveSearch(id, onInput) {
+  const field = $(id);
+  if (!field) return;
+  field.oninput = () => {
+    onInput(field.value);
+    const f = $(id);
+    if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
   };
 }
 
-// Bouton à deux temps : le premier clic demande confirmation, le second agit.
-export function boutonConfirme(id, texteConfirmation, action) {
+// Two-step button: the first click asks for confirmation, the second one acts.
+export function confirmButton(id, confirmText, action) {
   const b = $(id);
   if (!b) return;
   b.onclick = () => {
-    if (b.dataset.confirme) action();
-    else { b.dataset.confirme = '1'; b.textContent = texteConfirmation; }
+    if (b.dataset.confirmed) action();
+    else { b.dataset.confirmed = '1'; b.textContent = confirmText; }
   };
 }

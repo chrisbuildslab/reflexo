@@ -1,7 +1,7 @@
-// Configuration du worker Cloudflare « reflexo » (site + sauvegardes chiffrées vers R2).
-// Déploiement : `npx wrangler deploy` depuis ce dossier, ou automatiquement si le worker est relié au dépôt GitHub.
-// Secret à créer une fois (jamais dans ce fichier) : `npx wrangler secret put BACKUP_KEY`
-// ou dans le tableau de bord : Worker reflexo → Settings → Variables and Secrets → Add → type Secret.
+// Configuration of the Cloudflare worker "reflexo" (site + encrypted backups to R2).
+// Deployment: `npx wrangler deploy` from this folder, or automatically when the worker is linked to the GitHub repository.
+// Secret to create once (never in this file): `npx wrangler secret put BACKUP_KEY`
+// or in the dashboard: Worker reflexo → Settings → Variables and Secrets → Add → type Secret.
 {
   "name": "reflexo",
   "main": "worker/index.js",
@@ -14,8 +14,8 @@
   "r2_buckets": [
     { "binding": "BUCKET", "bucket_name": "reflexo" }
   ],
-  // Au plus 20 appels par minute et par adresse IP sur /api/backup (freine les essais de code en série).
+  // At most 20 calls per minute per IP address on /api/backup (slows down repeated code guessing).
   "ratelimits": [
-    { "name": "LIMITEUR", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }
   ]
 }
