@@ -5,7 +5,7 @@
 // To add a screen without a tab (e.g. a detail page): add a line to SCREENS.
 //
 // On start-up, the lock screen is shown until the data is decrypted,
-// and again after CONFIG.lockMinutes without use.
+// and again after the chosen time without use (Settings → Verrouiller après; CONFIG.lockMinutes by default).
 // Synchronisation with the other devices runs after unlocking and whenever the app comes back to the screen.
 
 import { T } from './i18n/index.js';
@@ -26,6 +26,7 @@ import { showLock } from './views/lock.js';
 import { showBackup } from './views/backup.js';
 import { showSettings, setLockHandler } from './views/settings.js';
 import { applyTheme } from './utils/theme.js';
+import { lockMinutes } from './utils/biometric.js';
 
 // Visible tabs, in order. id = address (#id).
 const TABS = [
@@ -87,7 +88,8 @@ function lockNow() {
 setLockHandler(lockNow);
 ['pointerdown', 'keydown', 'scroll'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true }));
 const checkInactivity = () => {
-  if (isUnlocked() && Date.now() - lastActivity > CONFIG.lockMinutes * 60000) lockNow();
+  const minutes = lockMinutes(CONFIG.lockMinutes);   // 0 = never while the app stays open
+  if (minutes && isUnlocked() && Date.now() - lastActivity > minutes * 60000) lockNow();
 };
 setInterval(checkInactivity, 15000);
 document.addEventListener('visibilitychange', () => {

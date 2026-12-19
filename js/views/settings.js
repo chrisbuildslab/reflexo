@@ -1,8 +1,11 @@
-// "Settings" screen (gear on the home screen): appearance, backup and synchronisation, password, lock, demo data.
+// "Settings" screen (gear on the home screen): appearance, backup and synchronisation, quick unlock (Face ID /
+// Touch ID) and lock delay, password, demo data.
 
 import { T } from '../i18n/index.js';
 import { CONFIG } from '../config.js';
-import { changePassword, resetToDemo } from '../utils/storage.js';
+import { localPacket, changePassword, resetToDemo } from '../utils/storage.js';
+import { decryptWithPassword } from '../utils/crypto.js';
+import { biometricSupported, biometricEnabled, biometricKind, enableBiometric, disableBiometric, lockMinutes, setLockMinutes, LOCK_CHOICES } from '../utils/biometric.js';
 import { status, syncNow, isLinked } from '../utils/backup.js';
 import { THEMES, getTheme, setTheme } from '../utils/theme.js';
 import { $, $$, app, confirmButton } from '../utils/dom.js';
@@ -22,6 +25,46 @@ function backupSummary() {
   return s.file ? T.backup.last(T.backup.ago(Date.now() - s.file)) : S.backupNone;
 }
 
+// "Déverrouillage" card: quick unlock (filled in once we know whether the device can do it) and lock delay.
+function unlockCard() {
+  const name = T.biometric[biometricKind()], minutes = lockMinutes(CONFIG.lockMinutes);
+  return `<div class="card">
+      <h3 style="margin-bottom:4px">${S.quickUnlock(name)}</h3>
+      <div id="quick-unlock"><p class="muted" style="margin:0">…</p></div>
+      <h3 style="margin:18px 0 8px">${S.lockAfter}</h3>
+      <div class="segments" role="group" aria-label="${S.lockAfter}" style="background:var(--surf);margin-bottom:6px">${LOCK_CHOICES.map(m => `<button class="${m === minutes ? 'on' : ''}" data-lock="${m}" aria-pressed="${m === minutes}">${S.lockChoices[m]}</button>`).join('')}</div>
+      <p class="muted" style="margin:0">${S.lockHelp}</p>
+    </div>`;
+}
+
+async function fillQuickUnlock() {
+  const box = $('quick-unlock');
+  if (!box) return;
+  const name = T.biometric[biometricKind()];
+  if (biometricEnabled()) {
+    box.innerHTML = `<p class="muted" style="margin:0 0 10px">${S.quickOn}</p><button id="quick-off" style="background:var(--surf)">${S.disable}</button>`;
+    $('quick-off').onclick = () => { disableBiometric(); fillQuickUnlock(); };
+    return;
+  }
+  if (!(await biometricSupported())) { box.innerHTML = `<p class="muted" style="margin:0">${S.quickUnsupported}</p>`; return; }
+  box.innerHTML = `<p class="muted" style="margin:0 0 10px">${S.quickOff}</p>
+    <button class="pri" id="quick-on">${icon(biometricKind() === 'faceId' ? 'faceId' : 'fingerprint')} ${S.enable}</button>
+    <div id="quick-form" hidden style="margin-top:10px">
+      <label for="quick-password">${S.passwordToEnable}</label>
+      <input id="quick-password" type="password" autocomplete="current-password">
+      <button class="pri" id="quick-continue" style="margin-top:10px">${S.continue}</button>
+    </div>
+    <p class="muted" id="quick-msg" role="status" style="margin-bottom:0"></p>`;
+  $('quick-on').onclick = () => { $('quick-form').hidden = false; $('quick-password').focus(); };
+  $('quick-continue').onclick = async () => {
+    const password = $('quick-password').value, msg = t => { $('quick-msg').textContent = t; };
+    try { await decryptWithPassword(localPacket(), password); } catch (e) { msg(L.wrong); return; }
+    try { await enableBiometric(password); } catch (e) { msg(e.name === 'NotAllowedError' ? '' : S.quickFailed); return; }
+    await fillQuickUnlock();
+    $('quick-unlock').insertAdjacentHTML('afterbegin', `<p style="margin:0 0 6px;font-weight:600">${S.quickEnabled(name)}</p>`);
+  };
+}
+
 export function showSettings() {
   const theme = getTheme();
   app().innerHTML = `
@@ -37,6 +80,9 @@ export function showSettings() {
       <span class="avatar" style="background:var(--mint);color:var(--night)">${icon('cloud', 'ico small')}</span>
       <span class="item-body"><span class="item-title">${S.backup}</span><br><span class="item-sub">${backupSummary()}</span></span>${icon('chevron')}</a>
 
+    <h2 class="section">${S.unlock}</h2>
+    ${unlockCard()}
+
     <h2 class="section">${S.security}</h2>
     <div class="card">
       <h3 style="margin-bottom:8px">${S.changePassword}</h3>
@@ -47,7 +93,6 @@ export function showSettings() {
       </div>
       <div class="row" style="margin-top:12px"><button class="pri" id="change-password">${S.changePassword}</button><span class="muted" id="password-msg" role="status"></span></div>
       <button class="large" id="lock-now" style="margin-top:16px;background:var(--surf)">${icon('lock')} ${S.lockNow}</button>
-      <p class="muted" style="margin-bottom:0">${L.auto(CONFIG.lockMinutes)}</p>
     </div>
 
     <h2 class="section">${S.demo}</h2>
@@ -57,6 +102,8 @@ export function showSettings() {
   const msg = t => { $('password-msg').textContent = t; };
 
   $$('[data-theme-choice]').forEach(b => b.onclick = () => { setTheme(b.dataset.themeChoice); showSettings(); });
+  $$('[data-lock]').forEach(b => b.onclick = () => { setLockMinutes(Number(b.dataset.lock)); showSettings(); });
+  void fillQuickUnlock();
 
   $('change-password').onclick = async () => {
     const [current, next, confirm] = ['pw-current', 'pw-new', 'pw-confirm'].map(i => $(i).value);
@@ -65,7 +112,10 @@ export function showSettings() {
     try {
       await changePassword(current, next);
       ['pw-current', 'pw-new', 'pw-confirm'].forEach(i => { $(i).value = ''; });
-      msg(S.passwordChanged);
+      // Face ID kept the old password: it must be switched on again with the new one.
+      const hadQuick = biometricEnabled();
+      if (hadQuick) { disableBiometric(); await fillQuickUnlock(); }
+      msg(hadQuick ? S.passwordChangedQuick(T.biometric[biometricKind()]) : S.passwordChanged);
       syncNow().catch(() => { /* shown on the backup screen */ });   // re-encrypt the online copy right away
     } catch (e) { msg(L.wrong); }
   };
