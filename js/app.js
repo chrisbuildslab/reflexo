@@ -23,6 +23,7 @@ import { showMap } from './views/map.js';
 import { showAtlas } from './views/atlas.js';
 import { showPractices } from './views/practices.js';
 import { showEmotional } from './views/emotional.js';
+import { showMassage, showProtocol } from './views/massage.js';
 import { showQuiz } from './views/quiz.js';
 import { showLock } from './views/lock.js';
 import { showBackup } from './views/backup.js';
@@ -47,6 +48,8 @@ const SCREENS = [
   { prefix: 'map',         tab: 'practices', show: showMap },     // practices: opened from the Pratiques tab
   { prefix: 'atlas',       tab: 'practices', show: showAtlas },
   { prefix: 'emotional',   tab: 'practices', show: showEmotional },
+  { prefix: 'massage',     tab: 'practices', show: showMassage },
+  { prefix: 'protocol-',   tab: 'practices', show: showProtocol },
   { prefix: 'quiz',        tab: 'settings', show: showQuiz },       // quiz: opened from Settings
   { prefix: 'backup',      tab: 'settings', show: showBackup },
 ];

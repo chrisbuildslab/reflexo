@@ -16,6 +16,7 @@ import { askConfirm, setLeaveGuard, clearLeaveGuard } from '../components/confir
 import { EMOTIONS, elementsOf, elementZonesCss } from '../data/emotions.js';
 import { ELEMENTS } from '../data/meridians.js';
 import { typeOf } from '../data/session-types.js';
+import { massageSectionsHtml, setupMassage, massageDefaults } from './session-massage.js';
 
 const levels = T.sensitivity.levels;
 const S = T.session;
@@ -31,6 +32,8 @@ export function showSession(id) {
   const cur = structuredClone(s);
   cur.emotions = cur.emotions || [];
   const emotional = typeOf(cur) === 'emotional';
+  const massage = typeOf(cur) === 'massage';
+  if (massage) massageDefaults(cur);
   // Previous session of the same client, for the dotted reminder.
   const previous = sessionsOf(c.id).filter(x => x.id !== cur.id && x.date <= cur.date).pop();
   const reminder = previous ? previous.zones : null;
@@ -53,6 +56,7 @@ export function showSession(id) {
       <label for="session-feelings" style="margin-top:12px">${T.emotional.feelings}</label>
       <textarea id="session-feelings">${esc(cur.feelings || '')}</textarea>
     </div><style id="emotion-style"></style>` : ''}
+    ${massage ? massageSectionsHtml(cur) : `
     <h2>${S.map}</h2>${emotional ? `<p class="muted" style="margin:-4px 0 6px">${T.emotional.mapHint}</p>` : ''}
     <p class="muted" style="margin:-4px 0 10px">${S.mapHelp}</p>
     <div class="feet-panel"><div id="foot-map"></div>${magnifierHelp()}</div>
@@ -66,6 +70,7 @@ export function showSession(id) {
     <div class="search" style="margin-top:12px">${icon('search')}<input id="point-search" type="search" autocomplete="off" placeholder="${S.addPoint}" aria-label="${S.addPoint}"></div>
     <div id="point-suggestions" class="list" style="margin-top:8px"></div>
     <div id="point-chips" style="margin-top:10px"></div>
+    `}
 
     <h2 class="section">${S.notes}</h2>
     ${Object.keys(NOTE_TEMPLATES).map(k => `
@@ -75,6 +80,8 @@ export function showSession(id) {
 
     <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<button id="cancel-session" style="background:var(--surf)">${T.common.cancel}</button></div>`;
 
+  if (!massage) setupFoot();
+  function setupFoot() {
   // Foot map
   const describe = k => zoneName(k) + ' : ' + levels[cur.zones[k] || 0].toLowerCase();
   const drawMap = () => {
@@ -136,6 +143,8 @@ export function showSession(id) {
   };
   search.addEventListener('input', suggest);
   search.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('point-suggestions').querySelector('[data-suggestion]')?.click(); } });
+  }
+  if (massage) setupMassage(cur, c);
 
   // Notes: suggested words are added or removed; yellow when they are in the text.
   const mark = k => {

@@ -4,5 +4,6 @@ export const SESSION_TYPES = [
   { id: 'reflexology', icon: 'foot' },
   { id: 'emotional',   icon: 'heart' },
   { id: 'tcm',         icon: 'atlas' },
+  { id: 'massage',     icon: 'hand' },
 ];
 export const typeOf = session => session.type || 'reflexology';

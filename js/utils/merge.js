@@ -1,6 +1,6 @@
 // Merging two copies of the data (this device and the online copy), record by record.
 //
-// - Every client and session carries updatedAt (ms), set by storage.js whenever it changes.
+// - Every client, session and massage protocol carries updatedAt (ms), set by storage.js whenever it changes.
 // - Deleted records are remembered in deleted: { id: time } so they don't come back from another device.
 // - For each id, the most recent version wins (this device's on a tie); a record deleted after
 //   its last change is dropped. Settings are never merged: they belong to each device.
@@ -22,6 +22,7 @@ export function merge(local, remote) {
   return {
     clients: mergeList(local.clients, remote.clients, deleted),
     sessions: mergeList(local.sessions, remote.sessions, deleted),
+    protocols: mergeList(local.protocols, remote.protocols, deleted),
     deleted,
   };
 }
@@ -40,4 +41,4 @@ function stable(value) {
   return JSON.stringify(value);
 }
 const byId = list => (list || []).slice().sort((a, b) => byCodePoint(a.id, b.id));
-export const sharedText = db => stable({ clients: byId(db.clients), sessions: byId(db.sessions), deleted: db.deleted || {} });
+export const sharedText = db => stable({ clients: byId(db.clients), sessions: byId(db.sessions), protocols: byId(db.protocols), deleted: db.deleted || {} });

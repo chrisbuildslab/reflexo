@@ -4,6 +4,7 @@
 //   clients  : [{ id, name, birthDate, phone, email, reason, history, treatments, contraindications: [id], updatedAt }]
 //   sessions : [{ id, clientId, date, reason, zones: { 'R:liver': 1..3 }, points: ['ST36'],
 //                 notes: { before, observations, reactions, advice }, updatedAt }]
+//   protocols: [{ id, name, minutes, pressure, steps: [text], oils: [id], updatedAt }]  own massage protocols
 //   deleted  : { id: time }   deleted clients and sessions, so the deletion reaches the other devices
 //   settings : { autoBackup: bool, cloudLinked: bool }   (this device only, never merged)
 //              cloudLinked: this device is synchronised with the online copy (restored from it, or sent on purpose);
@@ -36,6 +37,7 @@ const remove = k => { try { localStorage.removeItem(k); } catch (e) { /* ignored
 const normalize = db => {
   db.clients = db.clients || [];
   db.sessions = db.sessions || [];
+  db.protocols = db.protocols || [];   // massage protocols written by the practitioner
   db.deleted = db.deleted || {};
   db.settings = { autoBackup: true, cloudLinked: false, ...(db.settings || {}) };
   return db;
@@ -51,7 +53,7 @@ export const isUnlocked = () => !!(store.db && store.key);
 // Last known content of each record (without updatedAt), to find what changed since.
 let known = new Map();
 const content = r => { const { updatedAt, ...rest } = r; return JSON.stringify(rest); };
-const records = () => [...store.db.clients, ...store.db.sessions];
+const records = () => [...store.db.clients, ...store.db.sessions, ...store.db.protocols];
 
 // The current data is the reference: nothing in it counts as a change.
 export function remember() {

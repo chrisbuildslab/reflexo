@@ -141,3 +141,20 @@ body.locked { padding-bottom: 0; }
 .emotion-title { font-size: 22px; font-weight: 800; margin: 4px 0 2px; }
 .tips { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
 .el-names b { font-weight: 800; }
+
+/* Body silhouette (massage) */
+.bodies { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bodies figure { margin: 0; text-align: center; }
+.bodies svg { width: 100%; max-width: 190px; height: auto; }
+.bodies figcaption { font-size: 13px; font-weight: 600; color: var(--muted); }
+.bz { fill: var(--zone-fill); stroke: var(--bg); stroke-width: 1.4; stroke-linejoin: round; }
+.bz.l1 { fill: var(--acc); fill-opacity: .7; }
+.bz.l2 { fill: #D4537E; }
+.bodies.int .bz { cursor: pointer; }
+.bodies.int .bz:hover { stroke: var(--acc); stroke-width: 2; }
+.body-legend { display: flex; gap: 14px; justify-content: center; font-size: 13px; color: var(--muted); margin-top: 6px; }
+.body-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 5px; vertical-align: -1px; }
+.steps { margin: 8px 0 0; padding-left: 22px; line-height: 1.55; }
+.oil-row .item-sub { display: block; }
+.oil-kind { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surf); color: var(--muted); }
+.chip.static.tension { background: #f6d3df; color: #72243E; }

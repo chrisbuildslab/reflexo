@@ -11,7 +11,7 @@ const PRACTICES = [
   { id: 'reflexology', route: 'map',       icon: 'foot',  ready: true },
   { id: 'emotional',   route: 'emotional', icon: 'heart', ready: true },
   { id: 'tcm',         route: 'atlas',     icon: 'atlas', ready: true },
-  { id: 'massage',     route: 'massage',   icon: 'hand',  ready: false },
+  { id: 'massage',     route: 'massage',   icon: 'hand',  ready: true },
 ];
 
 export function showPractices() {
