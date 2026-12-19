@@ -1,4 +1,4 @@
-// "Quiz" screen: questions on reflex zones and TCM.
+// "Quiz" screen (opened from Settings → Révision): questions on reflex zones and TCM.
 // To add a question type: write a function that returns
 // { question, figure?, answers, right, explanation } and add it to TCM_QUESTIONS or REFLEXOLOGY_QUESTIONS.
 
@@ -9,6 +9,7 @@ import { $, $$, app } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
 import { pickOne, choices } from '../utils/random.js';
 import { bothFeet, sortedZones, zoneKey } from '../components/foot.js';
+import { icon } from '../components/icons.js';
 
 const Q = T.quiz;
 const clockMeridians = () => MERIDIANS.filter(m => m.hours);
@@ -52,6 +53,7 @@ export function showQuiz() {
   const cls = (a, i) => !state.answered ? '' : a === q.right ? 'correct' : state.picked === i ? 'wrong' : 'other';
 
   app().innerHTML = `
+    <a class="back" href="#settings">${icon('back')}${T.settings.title}</a>
     <div class="pagehead"><h1>${Q.title}</h1><span class="chip yellow" style="margin:0;font-weight:700">${Q.score}${state.right} / ${state.total}</span></div>
     <div class="segments" role="group">${Object.entries(Q.modes).map(([k, name]) => `<button class="${state.mode === k ? 'on' : ''}" data-quiz-mode="${k}" aria-pressed="${state.mode === k}">${name}</button>`).join('')}</div>
     <div class="card"><h2>${esc(q.question)}</h2>${q.figure ? `<div style="margin:8px 0 14px;background:var(--surf);border-radius:14px;padding:10px">${q.figure}</div>` : ''}

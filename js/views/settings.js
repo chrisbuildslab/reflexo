@@ -80,6 +80,11 @@ export function showSettings() {
       <span class="avatar" style="background:var(--mint);color:var(--night)">${icon('cloud', 'ico small')}</span>
       <span class="item-body"><span class="item-title">${S.backup}</span><br><span class="item-sub">${backupSummary()}</span></span>${icon('chevron')}</a>
 
+    <h2 class="section">${S.tools}</h2>
+    <a class="item" href="#quiz">
+      <span class="avatar" style="background:var(--yellow);color:var(--night)">${icon('quiz', 'ico small')}</span>
+      <span class="item-body"><span class="item-title">${T.quiz.title}</span><br><span class="item-sub">${S.quizSub}</span></span>${icon('chevron')}</a>
+
     <h2 class="section">${S.unlock}</h2>
     ${unlockCard()}
 

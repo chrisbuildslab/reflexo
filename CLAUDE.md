@@ -36,7 +36,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
    - Sur téléphone (≤ 600 px), toucher un pied ouvre la **loupe** (option C choisie) : pied agrandi, défilable, zones notées dedans ; idem en séance.
    - *Points MTC* : vue du dessus (mêmes orteils séparés que la plante, cheville avec malléoles, repères tendineux en pointillé) et plante, même taille. Position du nom de chaque point réglable (`label` dans `foot-points.js`). Points : LR2, LR3, ST44, GB41, SP3, BL67 (dessus), KI1 (plante, indique la zone réflexe recouverte).
 5. **Atlas des méridiens** : horloge circadienne (12 méridiens colorés par élément), ~40 points usuels avec localisation, recherche, précautions grossesse.
-6. **Révision** : quiz réflexologie / MTC / mélangé (noms des zones masqués dans le quiz).
+6. **Révision** : quiz réflexologie / MTC / mélangé (noms des zones masqués dans le quiz). **Plus d'onglet** depuis le 2026-12-19 (jugée secondaire par l'utilisateur ; options proposées : dans l'Atlas, dans la Carte, dans les Réglages → choisi **Réglages**, section « Apprendre ») : route `#quiz`, retour vers Réglages. Il reste **4 onglets** : Accueil, Clients, Carte, Atlas.
 
 ## Choix de design
 
@@ -140,6 +140,7 @@ Conventions :
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
 - 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher. Fiche : nouveau **suivi** (dernière séance + tableau zone par zone), rappel en séance. Dessus du pied redessiné comme la plante.
 - 2026-12-18 : **chiffrement des données** (mot de passe, verrouillage auto), **sauvegarde** en ligne (R2 via le worker) et sur fichier (iCloud Drive) ; messages en langage courant ; dossiers/fichiers du code renommés en anglais. Worker relié au dépôt GitHub.
+- 2026-12-19 : **Révision** déplacée dans les Réglages (4 onglets en bas).
 - 2026-12-19 : **Face ID / Touch ID** pour déverrouiller, et délai de verrouillage au choix (5 / 15 min / 1 h / jamais).
 - 2026-12-19 : **nouvel accueil** (maquette A) : bouton Nouvelle séance, clients récents avec bouton « Séance », clients à revoir ; tuiles et méridien de l'heure retirés. Démo : 3ᵉ client (Jean Rochat, vu il y a 2 mois).
 - 2026-12-19 : écran **Réglages** (roue dentée sur l'accueil) avec **thème Auto / Clair / Sombre** ; sauvegarde, mot de passe et démo y sont regroupés. Corrections iPhone : appui long (sélection de texte), largeur des champs date.

@@ -7,7 +7,7 @@ export const T = {
     subtitle: 'Réflexologie · médecine chinoise',
     loading: 'Chargement…',
   },
-  nav: { home: 'Accueil', clients: 'Clients', map: 'Carte', atlas: 'Atlas', quiz: 'Révision' },
+  nav: { home: 'Accueil', clients: 'Clients', map: 'Carte', atlas: 'Atlas' },
 
   home: {
     hello: 'Bonjour',
@@ -114,6 +114,8 @@ export const T = {
     backupNone: 'Pas encore de sauvegarde',
     backupOtherPassword: 'Mot de passe changé sur un autre appareil',
     security: 'Sécurité',
+    tools: 'Apprendre',
+    quizSub: 'Quiz sur les zones réflexes et la médecine chinoise',
     unlock: 'Déverrouillage',
     quickUnlock: name => `Déverrouiller avec ${name}`,
     quickOn: 'Activé sur cet appareil. Votre mot de passe reste valable, et reste nécessaire sur un nouvel appareil.',
