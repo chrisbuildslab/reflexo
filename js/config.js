@@ -9,7 +9,7 @@ export const CONFIG = {
   // Browser storage key of the encrypted data. Do not change: existing data would be lost.
   storageKey: 'reflexo-data',
   // Security
-  lockMinutes: 5,                                // automatic lock after this long without use
+  lockMinutes: 60,                               // automatic lock after this long without use
   minPasswordLength: 12,                         // minimum length of a NEW password (existing ones stay valid)
   // Backup to Cloudflare R2, through the site's worker (same address as the site).
   backupUrl: '/api/backup',

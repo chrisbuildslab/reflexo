@@ -110,7 +110,7 @@ export async function passwordFromBiometric() {
 // Minutes without use before locking (0 = never while the app stays open). Kept here, unencrypted: the lock
 // screen shows it. Reopening the app always asks for Face ID or the password.
 const LOCK_KEY = 'reflexo-lock-minutes';
-export const LOCK_CHOICES = [5, 15, 60, 0];
+export const LOCK_CHOICES = [15, 60, 0];   // a saved choice no longer offered falls back to the default
 export function lockMinutes(fallback) {
   try { const v = Number(localStorage.getItem(LOCK_KEY)); return localStorage.getItem(LOCK_KEY) !== null && LOCK_CHOICES.includes(v) ? v : fallback; }
   catch (e) { return fallback; }
