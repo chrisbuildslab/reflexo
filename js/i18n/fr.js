@@ -7,7 +7,7 @@ export const T = {
     subtitle: 'Réflexologie · médecine chinoise',
     loading: 'Chargement…',
   },
-  nav: { home: 'Accueil', clients: 'Clients', map: 'Carte', atlas: 'Atlas' },
+  nav: { home: 'Accueil', clients: 'Clients', map: 'Carte', atlas: 'MTC' },
 
   home: {
     hello: 'Bonjour',
@@ -255,23 +255,24 @@ export const T = {
 
   map: {
     title: 'Carte du pied',
-    modes: { zones: 'Zones réflexes', points: 'Points MTC' },
     search: 'Chercher une zone : vessie, épaule…',
     noZone: 'Aucune zone trouvée.',
     notedIn: (n, c) => `Notée sensible dans ${n} séance${n > 1 ? 's' : ''}, chez ${c} client${c > 1 ? 's' : ''}.`,
     notNoted: 'Pas encore notée dans une séance.',
+    pickZone: 'Touchez une zone pour voir sa fiche ; touchez-la à nouveau pour la désélectionner.',
+  },
+
+  atlas: {
+    title: 'Médecine chinoise',
+    modes: { meridians: 'Méridiens', foot: 'Points du pied' },
+    showOnFoot: 'Voir sur le pied',
     bilateral: 'Points bilatéraux, montrés sur le pied droit.',
     meridian: 'Méridien ',
     onZone: 'Sur la plante, il se trouve dans la zone réflexe ',
     usedIn: n => `Utilisé dans ${n} séance${n > 1 ? 's' : ''}.`,
     notUsed: 'Pas encore utilisé dans une séance.',
     comingSoon: 'Vues de côté à venir : KI3, KI6, SP6, BL60.',
-    pickZone: 'Touchez une zone pour voir sa fiche ; touchez-la à nouveau pour la désélectionner.',
     pickPoint: 'Touchez un point pour voir sa fiche ; touchez-le à nouveau pour le désélectionner.',
-  },
-
-  atlas: {
-    title: 'Atlas des méridiens',
     intro: 'Les douze méridiens principaux sur l’horloge circadienne, colorés selon les cinq éléments. Touchez un secteur pour filtrer.',
     search: 'Rechercher un point : code, nom, localisation',
     all: 'Afficher tous les méridiens',
