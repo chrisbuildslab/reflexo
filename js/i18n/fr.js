@@ -12,16 +12,16 @@ export const T = {
   home: {
     hello: 'Bonjour',
     newSession: 'Nouvelle séance',
-    map: 'Carte du pied',
-    mapSub: 'Zones et points',
-    atlas: 'Atlas',
-    atlasSub: n => `${n} méridiens`,
-    quiz: 'Révision',
-    quizSub: (right, total) => total ? `Score ${right} / ${total}` : 'Testez-vous',
-    meridianNow: 'Méridien de l’heure',
     recent: 'Clients récents',
     seeAll: 'Tout voir',
     noClient: 'Aucun client pour l’instant.',
+    start: 'Séance',
+    startFor: name => `Nouvelle séance pour ${name}`,
+    lastSession: when => `Dernière séance ${when}`,
+    noSession: 'Pas encore de séance',
+    ago: d => d <= 0 ? 'aujourd’hui' : d === 1 ? 'hier' : d < 14 ? `il y a ${d} jours` : d < 60 ? `il y a ${Math.round(d / 7)} sem.` : `il y a ${Math.round(d / 30)} mois`,
+    toReview: 'À revoir',
+    toReviewHelp: w => `Pas vus depuis plus de ${w} semaines`,
   },
 
   lock: {
@@ -121,6 +121,8 @@ export const T = {
   newSession: {
     title: 'Nouvelle séance',
     question: 'Pour quel client ?',
+    search: 'Chercher un client',
+    none: 'Aucun client trouvé.',
     newClient: 'Nouveau client',
   },
 

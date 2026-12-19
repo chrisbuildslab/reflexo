@@ -16,8 +16,10 @@ export const CONFIG = {
   autoBackupDelay: 3000,                         // ms after the last save
   // Date format.
   locale: 'fr-CH',
-  // Number of recent clients on the home screen.
+  // Home screen: number of recent clients, and after how many days without a session a client is "to review".
   recentClients: 3,
+  reviewAfterDays: 42,
+  reviewMax: 5,
   // Minimum area (in drawing units) for a zone name to be written on the map.
   zoneLabelMinArea: 1700,
 };

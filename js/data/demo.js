@@ -4,7 +4,7 @@ import { daysAgo } from '../utils/dates.js';
 import { newId } from '../utils/text.js';
 
 export function demoData() {
-  const claire = newId('c'), marc = newId('c');
+  const claire = newId('c'), marc = newId('c'), jean = newId('c');
   return {
     clients: [
       { id: claire, name: 'Claire Dumont', birthDate: '1984-03-12', phone: '079 000 00 00', email: 'claire@exemple.ch',
@@ -13,6 +13,8 @@ export function demoData() {
       { id: marc, name: 'Marc Favre', birthDate: '1961-09-30', phone: '078 000 00 00', email: '',
         reason: 'Lombalgies récurrentes', history: 'Hernie discale L4-L5 (2015)', treatments: 'Anticoagulant',
         contraindications: ['anticoagulant'] },
+      { id: jean, name: 'Jean Rochat', birthDate: '1975-06-02', phone: '079 111 11 11', email: '',
+        reason: 'Tensions cervicales', history: '', treatments: 'Aucun', contraindications: [] },
     ],
     sessions: [
       { id: newId('s'), clientId: claire, date: daysAgo(42), reason: 'Première séance',
@@ -31,6 +33,9 @@ export function demoData() {
         zones: { 'L:spine': 3, 'R:spine': 3, 'L:pelvis': 2, 'R:pelvis': 2, 'L:kidney': 1 },
         points: ['BL23', 'BL40'],
         notes: { before: 'Douleurs lombaires depuis 3 jours', observations: 'Callosités au talon', reactions: '', advice: 'Repos après la séance' } },
+      { id: newId('s'), clientId: jean, date: daysAgo(63), reason: 'Tensions cervicales',
+        zones: { 'L:neck': 2, 'R:neck': 2, 'L:shoulder': 1 }, points: ['GB41'],
+        notes: { before: 'Nuque raide', observations: 'Tensions à la base des orteils', reactions: 'Détente profonde', advice: 'Revoir dans 3 semaines' } },
     ],
   };
 }
