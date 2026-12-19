@@ -1,7 +1,7 @@
 // "Clients" screen: list, search.
 
 import { T } from '../i18n/index.js';
-import { store, save, sessionsOf } from '../utils/storage.js';
+import { store, sessionsOf } from '../utils/storage.js';
 import { $, app, goTo, liveSearch } from '../utils/dom.js';
 import { esc, plural, newId } from '../utils/text.js';
 import { shortDate } from '../utils/dates.js';
@@ -26,9 +26,8 @@ export function clientRow(c, options = {}) {
 }
 
 export function addClient() {
-  const c = { id: newId('c'), name: T.clients.defaultName, birthDate: '', phone: '', email: '', reason: '', history: '', treatments: '', contraindications: [] };
-  store.db.clients.push(c);
-  save();
+  const c = { id: newId('c'), name: '', birthDate: '', phone: '', email: '', reason: '', history: '', treatments: '', contraindications: [] };
+  store.clientDraft = c;   // saved only with "Enregistrer" (see showClient)
   return c;
 }
 

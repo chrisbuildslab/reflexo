@@ -12,6 +12,7 @@ import { today, longDate } from '../utils/dates.js';
 import { bothFeet, sole, topView, pointsSvg, zoneName, sensitivityLegend } from '../components/foot.js';
 import { enableMagnifier, magnifierHelp } from '../components/magnifier.js';
 import { icon } from '../components/icons.js';
+import { askConfirm, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
 
 const levels = T.sensitivity.levels;
 const S = T.session;
@@ -59,7 +60,7 @@ export function showSession(id) {
         <div>${NOTE_TEMPLATES[k].map(t => `<button class="chip" data-word="${k}">${esc(t)}</button>`).join('')}</div>
         <textarea id="note-${k}" data-note="${k}">${esc(cur.notes[k])}</textarea></div>`).join('')}
 
-    <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<a href="#client-${c.id}" class="back">${T.common.cancel}</a></div>`;
+    <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<button id="cancel-session" style="background:var(--surf)">${T.common.cancel}</button></div>`;
 
   // Foot map
   const describe = k => zoneName(k) + ' : ' + levels[cur.zones[k] || 0].toLowerCase();
@@ -138,8 +139,20 @@ export function showSession(id) {
     mark(k);
   });
 
+  // Unsaved changes (zones, points, fields): leaving or "Annuler" asks first.
+  const snapshot = () => JSON.stringify({ ...cur, date: $('session-date').value, reason: $('session-reason').value.trim(),
+    notes: Object.fromEntries([...$$('[data-note]')].map(t => [t.dataset.note, t.value.trim()])) });
+  const initial = snapshot();
+  const leaveTexts = isNew ? T.leave.newSession : T.leave.session;
+  setLeaveGuard(() => snapshot() !== initial, leaveTexts);
+  $('cancel-session').onclick = async () => {
+    if (snapshot() !== initial && !(await askConfirm(leaveTexts))) return;
+    clearLeaveGuard(); store.draft = null; goTo('client-' + c.id);
+  };
+
   // Save / delete
   $('save-session').onclick = () => {
+    clearLeaveGuard();
     cur.date = $('session-date').value || today();
     cur.reason = $('session-reason').value.trim();
     $$('[data-note]').forEach(t => { cur.notes[t.dataset.note] = t.value.trim(); });
@@ -150,6 +163,7 @@ export function showSession(id) {
     goTo('client-' + c.id);
   };
   confirmButton('delete-session', T.common.confirmDelete, () => {
+    clearLeaveGuard();
     store.db.sessions = store.db.sessions.filter(x => x.id !== id);
     save();
     goTo('client-' + c.id);

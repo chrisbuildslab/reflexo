@@ -26,6 +26,7 @@ import { showLock } from './views/lock.js';
 import { showBackup } from './views/backup.js';
 import { showSettings, setLockHandler } from './views/settings.js';
 import { applyTheme } from './utils/theme.js';
+import { askConfirm, leaveGuard, clearLeaveGuard } from './components/confirm.js';
 import { lockMinutes } from './utils/biometric.js';
 
 // Visible tabs, in order. id = address (#id).
@@ -55,7 +56,10 @@ function renderNav() {
 
 const syncQuietly = () => { syncNow().catch(() => { /* shown on the backup screen */ }); };
 
+let shownHash = null;
 function render(keepScroll = false) {
+  clearLeaveGuard();   // the screen drawn below sets its own, if it edits something
+  shownHash = location.hash;
   if (!isUnlocked()) { showLock(() => { render(); syncQuietly(); }); return; }
   const hash = location.hash.slice(1) || TABS[0].id;
   const screen = SCREENS.find(s => hash.startsWith(s.prefix));
@@ -100,5 +104,12 @@ document.addEventListener('visibilitychange', () => {
 
 applyTheme();
 renderNav();
-window.addEventListener('hashchange', () => render());
+// Leaving a screen with unsaved changes (link, tab, back): go back to it and ask first.
+window.addEventListener('hashchange', async () => {
+  const texts = leaveGuard();
+  if (!texts || location.hash === shownHash) { render(); return; }
+  const target = location.hash;
+  history.replaceState(null, '', shownHash || '#home');
+  if (await askConfirm(texts)) { clearLeaveGuard(); location.hash = target; }
+});
 render();

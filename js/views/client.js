@@ -9,6 +9,7 @@ import { esc, plural, newId } from '../utils/text.js';
 import { today, longDate, shortDate, age } from '../utils/dates.js';
 import { bothFeet, zoneFromKey } from '../components/foot.js';
 import { icon } from '../components/icons.js';
+import { askConfirm, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
 import { initials } from './clients.js';
 
 const SHORT_FIELDS = [['name'], ['birthDate', 'date'], ['phone', 'tel'], ['email', 'email']];
@@ -116,7 +117,9 @@ function keyFigures(ss) {
 let shownClientId = null;
 
 export function showClient(id) {
-  const c = getClient(id);
+  // A new client is a draft (store.clientDraft) until "Enregistrer": only the form is shown.
+  const isNew = !getClient(id) && store.clientDraft?.id === id;
+  const c = isNew ? store.clientDraft : getClient(id);
   if (shownClientId !== id) { trackedZone = null; shownClientId = id; }
   if (!c) { goTo('clients'); return; }
   const ss = sessionsOf(id);
@@ -128,10 +131,10 @@ export function showClient(id) {
     <a class="back" href="#clients">${icon('back')}${C.back}</a>
     <div class="row" style="margin:4px 0 16px;flex-wrap:nowrap">
       <span class="avatar big">${esc(initials(c.name))}</span>
-      <div><h1 style="font-size:clamp(26px,6vw,34px);font-weight:800">${esc(c.name)}</h1><div class="muted">${subtitle}</div></div>
+      <div><h1 style="font-size:clamp(26px,6vw,34px);font-weight:800">${esc(c.name || T.clients.defaultName)}</h1><div class="muted">${subtitle}</div></div>
     </div>
     ${contraindications.length ? `<div class="alert">${icon('alert')}<span><strong>${C.contraindicationsFlagged}</strong> ${contraindications.map(esc).join(', ')}</span></div>` : ''}
-    ${keyFigures(ss)}
+    ${isNew ? '' : `${keyFigures(ss)}
     <button class="pri large" id="new-session">${icon('plus')} ${C.newSession}</button>
 
     <h2 class="section">${C.sessions}</h2>
@@ -140,7 +143,7 @@ export function showClient(id) {
     ${lastSessionBlock(ss)}
     <div id="tracking">${trackingBlock(ss)}</div>
 
-    <h2 class="section">${C.file}</h2>
+    <h2 class="section">${C.file}</h2>`}
     <div class="card">
       <div class="grid">${SHORT_FIELDS.map(([k, type]) => {
         const input = `<input id="f-${k}" data-field="${k}" type="${type || 'text'}" value="${esc(c[k])}">`;
@@ -153,23 +156,41 @@ export function showClient(id) {
         const on = c.contraindications.includes(x.id);
         return `<button class="chip ${on ? 'on' : ''}" data-contra="${x.id}" aria-pressed="${on}">${esc(x.label)}</button>`;
       }).join('')}</div>
-      <div class="row" style="margin-top:16px"><button class="pri" id="save-client">${C.save}</button><button id="delete-client" style="background:var(--surf)">${C.delete}</button><span id="msg" class="muted"></span></div>
+      <div class="row" style="margin-top:16px"><button class="pri" id="save-client">${C.save}</button>${isNew
+        ? `<button id="cancel-client" style="background:var(--surf)">${T.common.cancel}</button>`
+        : `<button id="delete-client" style="background:var(--surf)">${C.delete}</button>`}<span id="msg" class="muted"></span></div>
     </div>`;
 
   $$('[data-contact]').forEach(a => {
     const field = $(`f-${a.dataset.contact}`);
     field.addEventListener('input', () => { a.href = contactHref(a.dataset.contact, field.value); a.hidden = !field.value.trim(); });
   });
+  // Contraindications are chosen in place and kept with the other fields until "Enregistrer".
+  let contra = [...c.contraindications];
   $$('[data-contra]').forEach(b => b.onclick = () => {
-    const v = b.dataset.contra;
-    c.contraindications = c.contraindications.includes(v) ? c.contraindications.filter(x => x !== v) : [...c.contraindications, v];
-    save(); showClient(id);
+    const v = b.dataset.contra, on = !contra.includes(v);
+    contra = on ? [...contra, v] : contra.filter(x => x !== v);
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
   });
+  const fields = () => JSON.stringify([[...$$('[data-field]')].map(i => i.value.trim()), [...contra].sort()]);
+  const initial = fields();
+  const leaveTexts = isNew ? T.leave.newClient : T.leave.client;
+  setLeaveGuard(() => fields() !== initial, leaveTexts);
   $('save-client').onclick = () => {
+    clearLeaveGuard();
     $$('[data-field]').forEach(i => { c[i.dataset.field] = i.value.trim(); });
+    c.contraindications = contra;
     if (!c.name) c.name = T.clients.noName;
+    if (isNew) { store.db.clients.push(c); store.clientDraft = null; }
     save(); showClient(id); message(C.saved);
   };
+  if (isNew) {
+    $('cancel-client').onclick = async () => {
+      if (fields() !== initial && !(await askConfirm(leaveTexts))) return;
+      clearLeaveGuard(); store.clientDraft = null; goTo('clients');
+    };
+    return;
+  }
   confirmButton('delete-client', T.common.confirmDelete, () => {
     store.db.clients = store.db.clients.filter(x => x.id !== id);
     store.db.sessions = store.db.sessions.filter(s => s.clientId !== id);

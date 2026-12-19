@@ -7,6 +7,13 @@ export const T = {
     subtitle: 'Réflexologie · médecine chinoise',
     loading: 'Chargement…',
   },
+  // Confirmation before leaving a screen with unsaved changes (button "Annuler", back link, tabs)
+  leave: {
+    newSession: { title: 'Abandonner cette séance ?', text: 'Ce que vous avez noté ne sera pas enregistré.', ok: 'Abandonner la séance', cancel: 'Continuer la séance' },
+    session: { title: 'Quitter sans enregistrer ?', text: 'Vos modifications de cette séance seront perdues.', ok: 'Quitter sans enregistrer', cancel: 'Continuer' },
+    newClient: { title: 'Abandonner ce nouveau client ?', text: 'Ce que vous avez saisi ne sera pas enregistré.', ok: 'Abandonner', cancel: 'Continuer la saisie' },
+    client: { title: 'Quitter sans enregistrer ?', text: 'Vos modifications de la fiche seront perdues.', ok: 'Quitter sans enregistrer', cancel: 'Continuer' },
+  },
   nav: { home: 'Accueil', clients: 'Clients', map: 'Réflexo', atlas: 'MTC', settings: 'Réglages' },
 
   home: {

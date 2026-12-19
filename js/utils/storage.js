@@ -26,7 +26,7 @@ import { newKey, encrypt, decryptWithPassword } from './crypto.js';
 const KEY = CONFIG.storageKey;
 
 // previousKey: the key before a password change, kept in memory until the online copy has been re-encrypted.
-export const store = { db: null, draft: null, key: null, previousKey: null };
+export const store = { db: null, draft: null, clientDraft: null, key: null, previousKey: null };   // draft = new session, clientDraft = new client (not saved yet)
 
 const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
@@ -117,7 +117,7 @@ export function lock() {
   store.db = null;
   store.key = null;
   store.previousKey = null;
-  store.draft = null;
+  store.draft = null; store.clientDraft = null;
   known = new Map();
 }
 
