@@ -25,7 +25,8 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 ## Fonctionnalités en place
 
-1. **Clients** : liste, recherche, fiche (coordonnées, motif, antécédents, traitements), contre-indications (alerte en séance). Pas de case de consentement (retirée à la demande de l'utilisateur). Copie de sauvegarde chiffrée et réinitialisation de la démo dans l'écran *Sauvegarde et sécurité*.
+1. **Clients** : liste, recherche, fiche (coordonnées, motif, antécédents, traitements), contre-indications (alerte en séance). Pas de case de consentement (retirée à la demande de l'utilisateur).
+0. **Réglages** (2026-12-19, roue dentée en haut à droite de l'accueil, option choisie parmi : 6ᵉ onglet, ligne dans Clients) : route `#settings` (`js/views/settings.js`) — *Apparence* Auto / Clair / Sombre (`js/utils/theme.js`, clé `localStorage` `reflexo-theme` non chiffrée car appliquée dès l'écran de verrouillage ; `data-theme` sur `<html>`, appliqué avant le premier affichage par un petit script dans `index.html` ; couleur de la barre d'état suivie), *Sauvegarde et synchronisation* (→ `#backup`, retour vers Réglages), *Sécurité* (changer le mot de passe, verrouiller), *Données de démonstration*. La ligne « Sauvegarde et sécurité » de Clients a été retirée.
 2. **Séance** : carte plantaire cliquable (4 niveaux : aucune / légère / modérée / forte) ; les **pastilles des zones notées** changent aussi la sensibilité au toucher (même cycle, effacée après « forte ») ; points MTC travaillés (**carte des points** dessus + plante : toucher = cocher/décocher ; **recherche avec suggestions maison**, pas de `<datalist>` qui ne marche pas sur iPhone ni dans l'aperçu) ; points au repos **bleu ardoise** (`--point-idle`), travaillés/sélectionnés en **rose** ; ligne « Autres points travaillés (hors pied) » sous le dessin (ex. BL23, BL40), notes en 4 rubriques avec mots-modèles.
 3. **Suivi** (fiche client) : bloc *Dernière séance* (zones sensibles + tendance Mieux / Stable / Plus sensible / Nouvelle vs séance d'avant, chiffres mieux / nouvelles / disparues) et tableau *Suivi zone par zone* (une case par séance, 8 dernières ; toucher une ligne → zone allumée sur le pied + parcours). Les barres de comptage et la comparaison A/B ont été retirées.
    - En séance : **rappel** en contour pointillé rose des zones sensibles de la séance précédente (si pas encore notées).
@@ -56,6 +57,8 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Écran d'accueil : `manifest.json`, `assets/icon-180/192/512.png`, balises Apple dans `index.html` (fonctionne depuis GitHub Pages, pas depuis l'artefact).
 - Onglets en bas (fixes, flou d'arrière-plan si disponible), marge pour la barre d'accueil.
 - Loupe : `js/components/magnifier.js` (`enableMagnifier`, `isSmallScreen`, `magnifierHelp`).
+- Appui long : plus de sélection de texte ni de menu « Copier / Chercher » (`user-select: none` + `-webkit-touch-callout: none` sur `body`, les champs restent sélectionnables) — signalé par l'utilisateur sur la loupe, 2026-12-19.
+- Champs date : Safari iOS leur impose une largeur minimale et un texte centré (débordaient de la fiche client) → `appearance: none`, `min-width: 0`, texte à gauche, `.grid > * { min-width: 0 }`. Non reproductible dans Chrome : à vérifier sur iPhone.
 
 ## Sécurité des données (2026-12-18)
 
@@ -93,7 +96,7 @@ js/utils/               shapes.js (rect/ellipse/circle/line/path), dates.js, tex
                         dom.js, storage.js, crypto.js, backup.js (synchronisation, fichier), merge.js (fusion de deux copies)
 js/components/          foot.js (sole, bothFeet, topView, pointsSvg, sensitivityLegend, zoneName, zoneAt…),
                         clock.js (horloge des méridiens), magnifier.js (loupe), icons.js (icon(name))
-js/views/               home, clients, client, session, new-session, map, atlas, quiz, lock, backup — chacune exporte showX()
+js/views/               home, clients, client, session, new-session, map, atlas, quiz, lock, backup, settings — chacune exporte showX()
 worker/index.js         worker Cloudflare (API de sauvegarde ; le reste = fichiers du site)
 worker/gate.js          verrou d'accès au site (secret SITE_KEY, cookie)
 wrangler.jsonc          configuration du worker (assets, liaison R2)
@@ -107,7 +110,7 @@ Conventions :
 - Clé de zone dans les séances : `'L:liver'`, `'R:solar-plexus'` → **ne jamais renommer un `id` de zone** (données existantes).
 - Contre-indications : on enregistre l'`id` ; le `label` peut changer librement. Ne jamais changer un `id`.
 - Toute donnée saisie passe par `esc()` avant d'être insérée en HTML.
-- Routes : `#home` (défaut ; une adresse inconnue, dont les anciennes en français, ouvre l'accueil), `#clients`, `#client-ID`, `#session-ID`, `#new-session`, `#backup`, `#map`, `#atlas`, `#quiz`.
+- Routes : `#home` (défaut ; une adresse inconnue, dont les anciennes en français, ouvre l'accueil), `#clients`, `#client-ID`, `#session-ID`, `#new-session`, `#settings`, `#backup`, `#map`, `#atlas`, `#quiz`.
 - Tester : `python3 -m http.server` (la sauvegarde en ligne ne répond pas en local) ; tests Playwright : création du mot de passe, verrouillage, mauvais mot de passe, sauvegarde/récupération avec un faux serveur, export/import, verrouillage auto, puis chaque écran (téléphone clair/sombre, ordinateur).
 
 ## Publication
@@ -136,6 +139,7 @@ Conventions :
 - 2026-12-16 : adaptation iPhone (compatibilité iOS anciens, encoche, icône d'écran d'accueil, onglets défilants) ; carte au doigt : **loupe** (option C). Nouvelle interface **style C** (tuiles, onglets en bas, accueil, zones grises pleines, mode sombre), pas de prénom, pas d'agenda.
 - 2026-12-17 : **consentement retiré** de la fiche client (case, date, alerte). **Pieds réalistes** (orteils séparés, zones anatomiques, lignes repères ; nouvelles zones uretère et nerf sciatique). Carte : **désélection** au second toucher. Fiche : nouveau **suivi** (dernière séance + tableau zone par zone), rappel en séance. Dessus du pied redessiné comme la plante.
 - 2026-12-18 : **chiffrement des données** (mot de passe, verrouillage auto), **sauvegarde** en ligne (R2 via le worker) et sur fichier (iCloud Drive) ; messages en langage courant ; dossiers/fichiers du code renommés en anglais. Worker relié au dépôt GitHub.
+- 2026-12-19 : écran **Réglages** (roue dentée sur l'accueil) avec **thème Auto / Clair / Sombre** ; sauvegarde, mot de passe et démo y sont regroupés. Corrections iPhone : appui long (sélection de texte), largeur des champs date.
 - 2026-12-19 : **code de sauvegarde retiré** : la sauvegarde en ligne est protégée par le code d'accès du site, le contenu par le mot de passe.
 - 2026-12-18 (nuit) : **synchronisation entre appareils** (fusion fiche par fiche, écritures conditionnelles côté site).
 - 2026-12-18 (nuit) : **site privé par code d'accès** (secret `SITE_KEY`, cookie d'un an), repris de l'app Hippo.

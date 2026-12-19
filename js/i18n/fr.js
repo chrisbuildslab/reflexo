@@ -48,7 +48,7 @@ export const T = {
 
   backup: {
     title: 'Sauvegarde',
-    back: 'Clients',
+    back: 'Réglages',
     upToDate: 'À jour',
     synced: when => `Synchronisé ${when}`,
     last: when => `Dernière sauvegarde ${when}`,
@@ -92,6 +92,20 @@ export const T = {
     restoreWarningLinked: 'Les données de cet appareil, et de vos autres appareils à la prochaine synchronisation, seront remplacées par celles de cette copie.',
     confirmRestore: 'Récupérer',
     restored: n => `Sauvegarde récupérée : ${n} client${n > 1 ? 's' : ''}.`,
+    ago: ms => { const m = Math.round(ms / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; },
+  },
+
+  settings: {
+    title: 'Réglages',
+    open: 'Réglages',
+    appearance: 'Apparence',
+    themes: { auto: 'Auto', light: 'Clair', dark: 'Sombre' },
+    themeHelp: 'Auto suit le réglage de votre téléphone ou de votre ordinateur.',
+    data: 'Données',
+    backup: 'Sauvegarde et synchronisation',
+    backupLinked: 'Synchronisé',
+    backupNone: 'Pas encore de sauvegarde',
+    backupOtherPassword: 'Mot de passe changé sur un autre appareil',
     security: 'Sécurité',
     changePassword: 'Changer le mot de passe',
     current: 'Mot de passe actuel',
@@ -102,7 +116,6 @@ export const T = {
     resetToDemo: 'Remplacer par les clients de démonstration',
     resetHelpLinked: 'Sur cet appareil seulement : il ne sera plus synchronisé, vos autres appareils gardent vos données.',
     confirmReset: 'Confirmer : tout remplacer',
-    ago: ms => { const m = Math.round(ms / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; },
   },
 
   newSession: {
@@ -146,8 +159,6 @@ export const T = {
     lastSession: 'Dernière séance : ',
     noSession: 'Aucune séance',
     contraindication: 'contre-indication',
-    data: 'Sauvegarde et sécurité',
-    dataHelp: 'Mot de passe, verrouillage, sauvegarde en ligne ou sur fichier.',
   },
 
   client: {

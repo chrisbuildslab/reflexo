@@ -32,7 +32,7 @@ export function showHome() {
 
   app().innerHTML = `
     <p class="muted" style="margin:6px 0 0">${esc(date.charAt(0).toUpperCase() + date.slice(1))}</p>
-    <div class="pagehead"><h1>${H.hello}</h1></div>
+    <div class="pagehead"><h1>${H.hello}</h1><a class="round-button" href="#settings" aria-label="${T.settings.open}">${icon('settings')}</a></div>
 
     <div class="tiles">
       <a class="tile coral" href="#new-session">${icon('plus')}<span class="tile-title">${H.newSession}</span></a>

@@ -23,7 +23,9 @@ import { showMap } from './views/map.js';
 import { showAtlas } from './views/atlas.js';
 import { showQuiz } from './views/quiz.js';
 import { showLock } from './views/lock.js';
-import { showBackup, setLockHandler } from './views/backup.js';
+import { showBackup } from './views/backup.js';
+import { showSettings, setLockHandler } from './views/settings.js';
+import { applyTheme } from './utils/theme.js';
 
 // Visible tabs, in order. id = address (#id).
 const TABS = [
@@ -39,7 +41,8 @@ const SCREENS = [
   { prefix: 'client-',     tab: 'clients', show: showClient },
   { prefix: 'session-',    tab: 'clients', show: showSession },
   { prefix: 'new-session', tab: 'home',    show: showNewSession },
-  { prefix: 'backup',      tab: 'clients', show: showBackup },
+  { prefix: 'settings',    tab: 'home',    show: showSettings },
+  { prefix: 'backup',      tab: 'home',    show: showBackup },
 ];
 
 function renderNav() {
@@ -67,9 +70,9 @@ function render(keepScroll = false) {
 }
 
 // Data arrived from another device: refresh the screen, except one being edited (client file, session),
-// whose unsaved fields would be lost, or the backup screen; they show the new data next time they open.
+// whose unsaved fields would be lost, or the backup and settings screens; they show the new data next time they open.
 onRemoteData(() => {
-  if (!/^(client-|session-|backup)/.test(location.hash.slice(1))) render(true);
+  if (!/^(client-|session-|backup|settings)/.test(location.hash.slice(1))) render(true);
 });
 
 /* ---------- Automatic lock ---------- */
@@ -93,6 +96,7 @@ document.addEventListener('visibilitychange', () => {
   if (isUnlocked()) syncQuietly();
 });
 
+applyTheme();
 renderNav();
 window.addEventListener('hashchange', () => render());
 render();

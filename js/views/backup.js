@@ -1,20 +1,15 @@
-// "Backup and security" screen: status, online synchronisation, file (iCloud Drive), password, lock.
+// "Backup" screen (opened from Settings): status, online synchronisation, file (iCloud Drive).
 
 import { T } from '../i18n/index.js';
-import { CONFIG } from '../config.js';
-import { store, save, changePassword, replaceFromFile, resetToDemo } from '../utils/storage.js';
+import { store, save, replaceFromFile } from '../utils/storage.js';
 import { decryptWithPassword, readPacket } from '../utils/crypto.js';
 import { status, syncNow, isLinked, cloudHasBackup, restoreFromCloud, sendThisDevice, exportToFile, readFile } from '../utils/backup.js';
-import { $, app, confirmButton } from '../utils/dom.js';
+import { $, app } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
 import { icon } from '../components/icons.js';
 
-const B = T.backup, L = T.lock;
+const B = T.backup;
 const errorText = e => B.errors[String(e && e.message).split(' ')[0]] || B.errors.server;
-
-// Locking is provided by app.js (to go back to the lock screen).
-let lockApp = () => {};
-export const setLockHandler = f => { lockApp = f; };
 
 function statusTile() {
   const s = status(), now = Date.now();
@@ -61,7 +56,7 @@ function cloudActions(linked) {
 export function showBackup() {
   const settings = store.db.settings, linked = isLinked();
   app().innerHTML = `
-    <a class="back" href="#clients">${icon('back')}${B.back}</a>
+    <a class="back" href="#settings">${icon('back')}${B.back}</a>
     <div class="pagehead"><h1>${B.title}</h1></div>
     <div id="status">${statusTile()}</div>
 
@@ -85,22 +80,7 @@ export function showBackup() {
       <p class="muted" id="file-msg" role="status"></p>
       ${passwordForm('restore-file-form', { warning: linked ? B.restoreWarningLinked : B.restoreWarning })}
     </div>
-
-    <h2 class="section">${B.security}</h2>
-    <div class="card">
-      <h3 style="margin-bottom:8px">${B.changePassword}</h3>
-      <div class="grid">
-        <div><label for="pw-current">${B.current}</label><input id="pw-current" type="password" autocomplete="current-password"></div>
-        <div><label for="pw-new">${B.newPassword}</label><input id="pw-new" type="password" autocomplete="new-password"></div>
-        <div><label for="pw-confirm">${L.confirm}</label><input id="pw-confirm" type="password" autocomplete="new-password"></div>
-      </div>
-      <div class="row" style="margin-top:12px"><button class="pri" id="change-password">${B.changePassword}</button><span class="muted" id="password-msg" role="status"></span></div>
-      <button class="large" id="lock-now" style="margin-top:16px;background:var(--surf)">${icon('lock')} ${B.lockNow}</button>
-    </div>
-
-    <h2 class="section">${B.demo}</h2>
-    ${linked ? `<p class="muted" style="margin-top:0">${B.resetHelpLinked}</p>` : ''}
-    <button id="reset-demo">${B.resetToDemo}</button>`;
+`;
 
   const msg = (id, t) => { $(id).textContent = t; };
   const refreshStatus = () => { $('status').innerHTML = statusTile(); };
@@ -182,19 +162,4 @@ export function showBackup() {
     msg('file-msg', B.restored(store.db.clients.length));
   };
 
-  // Password
-  $('change-password').onclick = async () => {
-    const [current, next, confirm] = ['pw-current', 'pw-new', 'pw-confirm'].map(i => $(i).value);
-    if (next.length < CONFIG.minPasswordLength) return msg('password-msg', L.tooShort(CONFIG.minPasswordLength));
-    if (next !== confirm) return msg('password-msg', L.mismatch);
-    try {
-      await changePassword(current, next);
-      ['pw-current', 'pw-new', 'pw-confirm'].forEach(i => { $(i).value = ''; });
-      msg('password-msg', B.passwordChanged);
-      syncNow().catch(() => { /* shown in the status */ });   // re-encrypt the online copy right away
-    }
-    catch (e) { msg('password-msg', L.wrong); }
-  };
-  $('lock-now').onclick = () => lockApp();
-  confirmButton('reset-demo', B.confirmReset, async () => { await resetToDemo(); showBackup(); });
 }

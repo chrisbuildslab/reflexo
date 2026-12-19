@@ -19,6 +19,14 @@ button:disabled { cursor: default; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 input, select, textarea { width: 100%; min-height: var(--tap); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surf); padding: 10px 12px; }
 textarea { min-height: 84px; resize: vertical; }
+/* Dates (iPhone): Safari gives date fields their own minimum width and centred text, which overflowed the card. */
+input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
+input[type=date]::-webkit-date-and-time-value { text-align: left; }
+
+/* No text selection on long presses (iPhone opened its Copy / Look up menu over the drawings and buttons);
+   fields stay selectable. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
 .checkbox { display: flex; gap: 10px; align-items: center; margin-top: 14px; color: var(--ink); font-size: 16px; }
 .checkbox input { width: 22px; min-height: 22px; accent-color: var(--acc); }
@@ -35,8 +43,11 @@ main { max-width: var(--max-width); margin: 0 auto;
 .section { margin: 22px 0 10px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.grid > * { min-width: 0; }   /* lets fields (dates on iPhone) shrink to their column */
 .between { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; }
 .pagehead { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin: 4px 0 16px; }
+.round-button { width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); flex: none; }
+.round-button:active { opacity: .7; }
 .pagehead h1 { font-size: clamp(30px, 7vw, 40px); font-weight: 800; letter-spacing: -.03em; }
 .scroll { overflow-x: auto; }
 
