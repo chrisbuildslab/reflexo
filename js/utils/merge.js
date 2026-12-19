@@ -27,12 +27,17 @@ export function merge(local, remote) {
 }
 
 // Stable text of the shared part (sorted ids and keys), to tell whether two copies hold the same data.
+// Plain code-point order, on purpose: it must give the same text on every device, whatever its language settings.
+function byCodePoint(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
 function stable(value) {
   if (Array.isArray(value)) return `[${value.map(stable).join(',')}]`;
   if (value && typeof value === 'object') {
-    return `{${Object.keys(value).sort().filter(k => value[k] !== undefined).map(k => `${JSON.stringify(k)}:${stable(value[k])}`).join(',')}}`;
+    return `{${Object.keys(value).sort(byCodePoint).filter(k => value[k] !== undefined).map(k => `${JSON.stringify(k)}:${stable(value[k])}`).join(',')}}`;
   }
   return JSON.stringify(value);
 }
-const byId = list => (list || []).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
+const byId = list => (list || []).slice().sort((a, b) => byCodePoint(a.id, b.id));
 export const sharedText = db => stable({ clients: byId(db.clients), sessions: byId(db.sessions), deleted: db.deleted || {} });
