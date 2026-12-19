@@ -10,7 +10,8 @@
 
 import { T } from './i18n/index.js';
 import { CONFIG } from './config.js';
-import { isUnlocked, lock } from './utils/storage.js';
+import { isUnlocked, lock, resumeTab } from './utils/storage.js';
+import { seen } from './utils/tab-key.js';
 import { syncNow, onRemoteData } from './utils/backup.js';
 import { $, $$ } from './utils/dom.js';
 import { icon } from './components/icons.js';
@@ -113,7 +114,7 @@ function lockNow() {
   render();
 }
 setLockHandler(lockNow);
-['pointerdown', 'keydown', 'scroll'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true }));
+['pointerdown', 'keydown', 'scroll'].forEach(ev => window.addEventListener(ev, () => { lastActivity = Date.now(); seen(); }, { passive: true }));
 const checkInactivity = () => {
   const minutes = lockMinutes(CONFIG.lockMinutes);   // 0 = never while the app stays open
   if (minutes && isUnlocked() && Date.now() - lastActivity > minutes * 60000) lockNow();
@@ -136,4 +137,5 @@ window.addEventListener('hashchange', async () => {
   history.replaceState(null, '', shownHash || '#home');
   if (await askConfirm(texts)) { clearLeaveGuard(); location.hash = target; }
 });
-render();
+// A reload in the same tab reopens unlocked (within the lock delay); otherwise the lock screen.
+resumeTab(lockMinutes(CONFIG.lockMinutes)).then(ok => { render(); if (ok) syncQuietly(); });

@@ -22,7 +22,8 @@
 
 import { CONFIG } from '../config.js';
 import { demoData } from '../data/demo.js';
-import { newKey, encrypt, decryptWithPassword } from './crypto.js';
+import { newKey, encrypt, decryptWithPassword, decryptWithKey } from './crypto.js';
+import { keepForTab, keyForTab, forgetTab } from './tab-key.js';
 
 const KEY = CONFIG.storageKey;
 
@@ -106,6 +107,7 @@ export async function createPassword(password) {
   remember();
   store.key = await newKey(password);
   await writeData();
+  void keepForTab(store.key);
 }
 
 export async function unlock(password) {
@@ -113,9 +115,24 @@ export async function unlock(password) {
   store.db = normalize(object);
   store.key = { key, salt };
   remember();
+  void keepForTab(store.key);
+}
+
+// After a page reload in the same tab: unlocks with the key kept for this tab (js/utils/tab-key.js).
+// Returns false if there is none or it no longer opens the data (the password is then asked).
+export async function resumeTab(minutes) {
+  const kept = await keyForTab(minutes);
+  if (!kept || !localPacket()) return false;
+  try {
+    store.db = normalize(await decryptWithKey(localPacket(), kept.key));
+    store.key = { key: kept.key, salt: kept.salt };
+    remember();
+    return true;
+  } catch (e) { await forgetTab(); return false; }
 }
 
 export function lock() {
+  void forgetTab();
   store.db = null;
   store.key = null;
   store.previousKey = null;
@@ -128,6 +145,7 @@ export async function changePassword(current, next) {
   store.previousKey = store.key;
   store.key = await newKey(next);
   await writeData();
+  void keepForTab(store.key);
   notify({ forcePush: true });
 }
 
@@ -135,6 +153,7 @@ export async function changePassword(current, next) {
 export async function adoptKey(key) {
   store.key = key;
   await writeData();
+  void keepForTab(store.key);
 }
 
 /* ---------- Replacing or merging the data ---------- */
@@ -158,6 +177,7 @@ export async function replaceFromCloud(db, key) {
   store.key = key;
   remember();
   await writeData();
+  void keepForTab(store.key);
 }
 
 // Result of a merge with the online copy (see merge.js). Records kept from this device stay the same

@@ -17,7 +17,7 @@ let firstShow = true, backAt = 0;
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') backAt = Date.now(); });
 
 export function showLock(onSuccess) {
-  const justOpened = firstShow || Date.now() - backAt < 1500;
+  const justOpened = (firstShow && performance.now() < 5000) || Date.now() - backAt < 1500;   // page just loaded, or back from the background
   firstShow = false;
   document.body.classList.add('locked');
   if (!encryptionAvailable()) {
