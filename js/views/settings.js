@@ -7,7 +7,7 @@ import { localPacket, changePassword, resetToDemo } from '../utils/storage.js';
 import { decryptWithPassword } from '../utils/crypto.js';
 import { biometricSupported, biometricEnabled, biometricKind, enableBiometric, disableBiometric, lockMinutes, setLockMinutes, LOCK_CHOICES } from '../utils/biometric.js';
 import { status, syncNow, isLinked } from '../utils/backup.js';
-import { THEMES, getTheme, setTheme } from '../utils/theme.js';
+import { THEMES, getTheme, setTheme, PALETTES, getPalette, setPalette } from '../utils/theme.js';
 import { $, $$, app, confirmButton } from '../utils/dom.js';
 import { icon } from '../components/icons.js';
 
@@ -67,13 +67,14 @@ async function fillQuickUnlock() {
 }
 
 export function showSettings() {
-  const theme = getTheme();
+  const theme = getTheme(), palette = getPalette();
   app().innerHTML = `
     <div class="pagehead"><h1>${S.title}</h1></div>
 
     <h2>${S.appearance}</h2>
     <div class="segments" role="group" aria-label="${S.appearance}">${THEMES.map(t => `<button class="${t === theme ? 'on' : ''}" data-theme-choice="${t}" aria-pressed="${t === theme}">${S.themes[t]}</button>`).join('')}</div>
     <p class="muted" style="margin:-6px 0 0">${S.themeHelp}</p>
+    <div class="palettes" role="group" aria-label="${S.colours}">${PALETTES.map(p => `<button type="button" class="palette${p === palette ? ' on' : ''}" data-palette-choice="${p}" aria-pressed="${p === palette}"><span class="swatch" data-palette="${p}"><i></i><i></i></span>${S.palettes[p]}</button>`).join('')}</div>
 
     <h2 class="section">${S.data}</h2>
     <a class="item" href="#backup">
@@ -106,6 +107,7 @@ export function showSettings() {
 
   const msg = t => { $('password-msg').textContent = t; };
 
+  $$('[data-palette-choice]').forEach(b => b.onclick = () => { setPalette(b.dataset.paletteChoice); showSettings(); });
   $$('[data-theme-choice]').forEach(b => b.onclick = () => { setTheme(b.dataset.themeChoice); showSettings(); });
   $$('[data-lock]').forEach(b => b.onclick = () => { setLockMinutes(Number(b.dataset.lock)); showSettings(); });
   void fillQuickUnlock();

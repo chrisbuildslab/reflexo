@@ -12,6 +12,9 @@ import { icon } from '../components/icons.js';
 import { initials } from './clients.js';
 
 const SHORT_FIELDS = [['name'], ['birthDate', 'date'], ['phone', 'tel'], ['email', 'email']];
+// Fields with a "call" / "write" button: tel: and mailto: open the phone or the mail app.
+const CONTACT = { phone: { icon: 'phone', label: T.client.call }, email: { icon: 'mail', label: T.client.write } };
+const contactHref = (k, v = '') => k === 'phone' ? `tel:${v.replace(/[^\d+]/g, '')}` : `mailto:${encodeURIComponent(v.trim()).replace(/%40/g, '@')}`;
 const LONG_FIELDS = ['reason', 'history', 'treatments'];
 const levels = T.sensitivity.levels;
 const C = T.client;
@@ -139,7 +142,11 @@ export function showClient(id) {
 
     <h2 class="section">${C.file}</h2>
     <div class="card">
-      <div class="grid">${SHORT_FIELDS.map(([k, type]) => `<div><label for="f-${k}">${C.fields[k]}</label><input id="f-${k}" data-field="${k}" type="${type || 'text'}" value="${esc(c[k])}"></div>`).join('')}</div>
+      <div class="grid">${SHORT_FIELDS.map(([k, type]) => {
+        const input = `<input id="f-${k}" data-field="${k}" type="${type || 'text'}" value="${esc(c[k])}">`;
+        const act = CONTACT[k];   // phone / e-mail: a round button next to the field to call or write
+        return `<div><label for="f-${k}">${C.fields[k]}</label>${act ? `<div class="with-contact">${input}<a class="contact-button" data-contact="${k}" href="${contactHref(k, c[k])}" aria-label="${act.label}"${c[k] ? '' : ' hidden'}>${icon(act.icon)}</a></div>` : input}</div>`;
+      }).join('')}</div>
       ${LONG_FIELDS.map(k => `<div style="margin-top:12px"><label for="f-${k}">${C.fields[k]}</label><textarea id="f-${k}" data-field="${k}">${esc(c[k])}</textarea></div>`).join('')}
       <h3 style="margin:18px 0 4px">${C.contraindications}</h3><p class="muted" style="margin:0 0 10px">${C.contraindicationsHelp}</p>
       <div>${CONTRAINDICATIONS.map(x => {
@@ -149,6 +156,10 @@ export function showClient(id) {
       <div class="row" style="margin-top:16px"><button class="pri" id="save-client">${C.save}</button><button id="delete-client" style="background:var(--surf)">${C.delete}</button><span id="msg" class="muted"></span></div>
     </div>`;
 
+  $$('[data-contact]').forEach(a => {
+    const field = $(`f-${a.dataset.contact}`);
+    field.addEventListener('input', () => { a.href = contactHref(a.dataset.contact, field.value); a.hidden = !field.value.trim(); });
+  });
   $$('[data-contra]').forEach(b => b.onclick = () => {
     const v = b.dataset.contra;
     c.contraindications = c.contraindications.includes(v) ? c.contraindications.filter(x => x !== v) : [...c.contraindications, v];

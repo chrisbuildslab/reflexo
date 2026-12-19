@@ -83,7 +83,7 @@ button.track-row:hover, .track-row.on { background: var(--surf); }
 .answers { display: grid; gap: 8px; }
 .answers button { text-align: left; padding: 12px 16px; min-height: 52px; background: var(--surf); font-weight: 500; border-radius: 14px; }
 .answers .correct { background: var(--ok); color: #fff; }
-.answers .wrong { background: var(--acc); color: #fff; }
+.answers .wrong { background: var(--alert); color: var(--alert-ink); }
 .answers .other { opacity: .5; }
 
 /* ---------- Magnifier (phone) ---------- */
@@ -106,7 +106,7 @@ body.locked { padding-bottom: 0; }
 .lock { min-height: calc(100vh - 40px); min-height: calc(100dvh - 40px); display: grid; place-items: center; }
 .lock-box { width: min(380px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .lock-box h1 { font-size: 26px; font-weight: 800; }
-.lock-icon { width: 68px; height: 68px; border-radius: 22px; background: var(--coral); color: #fff; display: grid; place-items: center; margin-bottom: 6px; }
+.lock-icon { width: 68px; height: 68px; border-radius: 22px; background: var(--acc-bg); color: var(--acc-ink); display: grid; place-items: center; margin-bottom: 6px; }
 .lock-icon svg { width: 34px; height: 34px; }
 .lock-sub { color: var(--muted); font-size: 14px; margin: 0; }
 .lock-error { color: var(--alert-ink); font-weight: 600; min-height: 1.2em; margin: 0; }
@@ -115,3 +115,11 @@ body.locked { padding-bottom: 0; }
 
 /* ---------- Backup ---------- */
 .file-button { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 16px; border-radius: var(--radius); background: var(--surf); color: var(--ink); font-weight: 600; font-size: 16px; cursor: pointer; margin: 0; }
+
+/* Colour palette choice (Réglages → Apparence): each swatch shows its own palette's two pastels */
+.palettes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 14px; }
+.palette { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: var(--tap); padding: 8px 2px; border-radius: var(--radius); background: transparent; color: var(--ink); font-size: 12px; font-weight: 500; border: 2px solid transparent; }
+.palette.on { border-color: var(--acc); font-weight: 700; }
+.swatch { display: flex; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+.swatch i { flex: 1; background: var(--p-acc); }
+.swatch i + i { background: var(--p-soft); }

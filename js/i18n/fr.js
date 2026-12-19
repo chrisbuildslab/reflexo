@@ -107,6 +107,8 @@ export const T = {
     open: 'Réglages',
     appearance: 'Apparence',
     themes: { auto: 'Auto', light: 'Clair', dark: 'Sombre' },
+    colours: 'Couleurs',
+    palettes: { sage: 'Sauge', lavender: 'Lavande', peach: 'Pêche', sky: 'Ciel', rose: 'Rose poudré' },
     themeHelp: 'Auto suit le réglage de votre téléphone ou de votre ordinateur.',
     data: 'Données',
     backup: 'Sauvegarde et synchronisation',
@@ -212,6 +214,8 @@ export const T = {
     nothing: 'Rien',
     course: 'Parcours : ',
     file: 'Fiche client',
+    call: 'Appeler',
+    write: 'Écrire un e-mail',
     fields: {
       name: 'Nom et prénom', birthDate: 'Date de naissance', phone: 'Téléphone', email: 'E-mail',
       reason: 'Motif de consultation', history: 'Antécédents', treatments: 'Traitements en cours',

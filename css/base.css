@@ -12,7 +12,7 @@ a { color: var(--acc); }
 /* Fields and buttons */
 button, input, select, textarea { font: inherit; font-size: 16px; color: inherit; }
 button, a.button { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; cursor: pointer; min-height: var(--tap); border-radius: var(--radius); border: 0; background: var(--card); padding: 0 16px; font-weight: 600; }
-button.pri, a.button.pri { background: var(--acc); color: #fff; }
+button.pri, a.button.pri { background: var(--acc-bg); color: var(--acc-ink); }
 button.large, a.button.large { width: 100%; }
 button.subtle { background: transparent; color: var(--acc); padding: 0 8px; }
 button:disabled { cursor: default; }
@@ -61,7 +61,7 @@ main { max-width: var(--max-width); margin: 0 auto;
 .card .chip { background: var(--surf); }
 button.chip { min-height: 36px; }
 button.chip.big { min-height: var(--tap); padding: 0 18px; }
-.chip.on, .card .chip.on { background: var(--acc); color: #fff; }
+.chip.on, .card .chip.on { background: var(--acc-bg); color: var(--acc-ink); }
 .chip.yellow, .card .chip.yellow { background: var(--yellow); color: var(--yellow-ink); }
 
 /* Segmented control (iOS style) */
@@ -86,7 +86,7 @@ button.chip.big { min-height: var(--tap); padding: 0 18px; }
 /* Row with its own action button (home: recent clients): the link covers the row, the button sits at the end. */
 .item.with-action { padding: 0 12px 0 0; }
 .item.with-action > a { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 12px 14px; color: inherit; text-decoration: none; }
-.pill-button { flex: none; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--coral); color: #fff; font-weight: 700; }
+.pill-button { flex: none; min-height: 38px; padding: 0 16px; border-radius: 999px; background: var(--acc-bg); color: var(--acc-ink); font-weight: 700; }
 
 /* Avatar (initials) */
 .avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--yellow); color: var(--yellow-ink); }
@@ -118,3 +118,9 @@ button.chip.big { min-height: var(--tap); padding: 0 18px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Phone / e-mail field with its round "call" / "write" button */
+.with-contact { display: flex; gap: 8px; align-items: center; }
+.with-contact input { flex: 1; min-width: 0; }
+.contact-button { flex: none; width: var(--tap); height: var(--tap); border-radius: 50%; display: grid; place-items: center; background: var(--acc-bg); color: var(--acc-ink); }
+.contact-button[hidden] { display: none; }

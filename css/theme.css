@@ -7,9 +7,17 @@
 :root {
   color-scheme: light dark;
 
+  /* Colour palette (Réglages → Apparence → Couleurs): soft pastels, Sauge by default.
+     The other palettes are below (:root[data-palette=…]); each sets the same --p-… values. */
+  --p-bg: #fbfcfa;  --p-card: #eef3ef;     /* page background, blocks */
+  --p-acc: #a9cdb8; --p-acc-ink: #1e3a2b;  /* main buttons (pastel) and their text */
+  --p-text: #3f7a5a;                       /* links, active tab (deeper, readable on white) */
+  --p-soft: #efe3c9; --p-soft-ink: #4a3a17; /* initials, second pastel */
+  --p-zone: #d5e4da;                       /* idle foot zone */
+
   /* Backgrounds and text — light mode */
-  --bg:     #ffffff;   /* page background */
-  --card:   #f3f3f5;   /* grey blocks (rows, groups) */
+  --bg:     var(--p-bg);     /* page background */
+  --card:   var(--p-card);   /* tinted blocks (rows, groups) */
   --surf:   #ffffff;   /* elements on a grey block (fields, buttons) */
   --ink:    #111111;   /* main text */
   --muted:  #6e6e73;   /* secondary text */
@@ -18,20 +26,21 @@
   --alert-ink: #a3321c;
 
   /* Tile colours (background / text) */
-  --coral: #ff6b4a;  --coral-ink: #ffffff;
-  --night:   #1f2a44;  --night-ink:   #ffffff;
-  --yellow:  #ffd84d;  --yellow-ink:  #3d3000;
-  --mint: #7ad3b0;  --mint-ink: #0b3d2b;
+  --coral: var(--p-acc);  --coral-ink: var(--p-acc-ink);
+  --night:   var(--p-acc-ink);  --night-ink:   #ffffff;
+  --yellow:  var(--p-soft);  --yellow-ink:  var(--p-soft-ink);
+  --mint: var(--p-acc);  --mint-ink: var(--p-acc-ink);
 
-  /* Accent (main buttons, active tab, links) */
-  --acc: var(--coral);
+  /* Accent: --acc for text (links, active tab), --acc-bg / --acc-ink for filled buttons */
+  --acc: var(--p-text);
+  --acc-bg: var(--p-acc); --acc-ink: var(--p-acc-ink);
   --ok:  #2f9e6e;     /* right answer */
-  --focus: #ffb020;   /* focus outline */
+  --focus: var(--p-text);   /* focus outline */
   --deep: var(--night);
 
   /* Foot map */
   --foot-stroke: #1f2a44;             /* foot outline */
-  --zone-fill: #d4dcea;               /* idle zone ('filled' style): slate blue */
+  --zone-fill: var(--p-zone);         /* idle zone ('filled' style) */
   --zone-line: #aab6cc;               /* idle line (spine, ureter, nerve) */
   --point-idle: #8d9ab3;              /* unselected TCM point */
   --zone: rgba(17, 17, 17, .06);      /* idle zone ('outline' style) */
@@ -61,7 +70,7 @@
   :root:not([data-theme=light]) {
     --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --muted: #98989f; --line: #2c2c2e;
     --alert: #3a1a14; --alert-ink: #ffb4a3;
-    --night: #2a3858; --foot-stroke: #d8dce6; --zone-fill: #34405a; --zone-line: #56637f; --point-idle: #6b7894;
+    --acc: var(--p-acc); --night: #2c3a33; --foot-stroke: #d8dce6; --zone-fill: #34405a; --zone-line: #56637f; --point-idle: #6b7894;
     --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
   }
 }
@@ -69,7 +78,14 @@
   color-scheme: dark;
   --bg: #000000; --card: #1c1c1e; --surf: #2c2c2e; --ink: #f5f5f7; --muted: #98989f; --line: #2c2c2e;
   --alert: #3a1a14; --alert-ink: #ffb4a3;
-  --night: #2a3858; --foot-stroke: #d8dce6; --zone-fill: #34405a; --zone-line: #56637f; --point-idle: #6b7894;
+  --acc: var(--p-acc); --night: #2c3a33; --foot-stroke: #d8dce6; --zone-fill: #34405a; --zone-line: #56637f; --point-idle: #6b7894;
   --zone: rgba(255, 255, 255, .08); --zs: rgba(255, 255, 255, .3);
 }
 :root[data-theme=light] { color-scheme: light; }
+
+/* Other palettes (same roles as the --p-… values at the top); [data-palette] also colours the swatches in Réglages */
+.swatch[data-palette=sage] { --p-acc: #a9cdb8; --p-soft: #efe3c9; }
+:root[data-palette=lavender], [data-palette=lavender] { --p-bg: #fcfbfe; --p-card: #f2f0f8; --p-acc: #c9bdea; --p-acc-ink: #2c2350; --p-text: #6a55a8; --p-soft: #f5d9e3; --p-soft-ink: #5a2236; --p-zone: #dedaf0; }
+:root[data-palette=peach], [data-palette=peach]    { --p-bg: #fffcfa; --p-card: #f8f1ec; --p-acc: #f5c4ad; --p-acc-ink: #5a2a17; --p-text: #b0583a; --p-soft: #f8e7b0; --p-soft-ink: #4a3a0a; --p-zone: #f0dfd4; }
+:root[data-palette=sky], [data-palette=sky]      { --p-bg: #fbfdfe; --p-card: #eef4f8; --p-acc: #b7d5ec; --p-acc-ink: #1b3854; --p-text: #3a6f9a; --p-soft: #d6ecda; --p-soft-ink: #1f4a2a; --p-zone: #d6e3ef; }
+:root[data-palette=rose], [data-palette=rose]     { --p-bg: #fefbfb; --p-card: #f8eff1; --p-acc: #efc1cc; --p-acc-ink: #56202e; --p-text: #a84a62; --p-soft: #e4dcf3; --p-soft-ink: #352a5a; --p-zone: #efdde2; }
