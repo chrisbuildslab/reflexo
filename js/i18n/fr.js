@@ -186,6 +186,7 @@ export const T = {
   },
 
   clients: {
+    pickOne: 'Choisissez un client dans la liste.',
     title: 'Clients',
     add: 'Nouveau client',
     defaultName: 'Nouveau client',

@@ -137,7 +137,7 @@ export function showClient(id) {
   const subtitle = [a !== null ? a + C.years : '', c.reason].filter(Boolean).map(esc).join(' · ');
   const contraindications = c.contraindications.map(contraindicationLabel);
 
-  app().innerHTML = `
+  app('detail').innerHTML = `
     <a class="back" href="#clients">${icon('back')}${C.back}</a>
     <div class="row" style="margin:4px 0 16px;flex-wrap:nowrap">
       <span class="avatar big">${esc(initials(c.name))}</span>
@@ -193,6 +193,7 @@ export function showClient(id) {
     if (!c.name) c.name = T.clients.noName;
     if (isNew) { store.db.clients.push(c); store.clientDraft = null; }
     save(); showClient(id); message(C.saved);
+    document.dispatchEvent(new Event('clients-changed'));   // refreshes the list pane on a computer
   };
   if (isNew) {
     $('cancel-client').onclick = async () => {

@@ -39,7 +39,8 @@ export function showSession(id) {
   const reminder = previous ? previous.zones : null;
   const contraindications = c.contraindications.map(contraindicationLabel);
 
-  app().innerHTML = `
+  // Three blocks: on a computer the drawing (s-visual) stays on the left while the form scrolls on the right.
+  app().innerHTML = `<div class="session-layout"><div class="s-head">
     <a class="back" href="#client-${c.id}">${icon('back')}${esc(c.name)}</a>
     <div class="pagehead"><h1>${isNew ? S.new : S.of + longDate(s.date)}</h1></div>
     ${typeOf(cur) === 'reflexology' ? '' : `<p style="margin:-6px 0 12px"><span class="type-tag" style="margin:0">${T.sessionTypes[typeOf(cur)]}</span></p>`}
@@ -56,6 +57,7 @@ export function showSession(id) {
       <label for="session-feelings" style="margin-top:12px">${T.emotional.feelings}</label>
       <textarea id="session-feelings">${esc(cur.feelings || '')}</textarea>
     </div><style id="emotion-style"></style>` : ''}
+    </div><div class="s-visual">
     ${massage ? massageSectionsHtml(cur) : `
     <h2>${S.map}</h2>${emotional ? `<p class="muted" style="margin:-4px 0 6px">${T.emotional.mapHint}</p>` : ''}
     <p class="muted" style="margin:-4px 0 10px">${S.mapHelp}</p>
@@ -71,14 +73,15 @@ export function showSession(id) {
     <div id="point-suggestions" class="list" style="margin-top:8px"></div>
     <div id="point-chips" style="margin-top:10px"></div>
     `}
-
+    </div><div class="s-notes">
     <h2 class="section">${S.notes}</h2>
     ${Object.keys(NOTE_TEMPLATES).map(k => `
       <div class="card" style="margin-bottom:10px"><label for="note-${k}" style="font-size:15px;color:var(--ink);font-weight:700;margin-bottom:8px">${S.sections[k]}</label>
         <div>${NOTE_TEMPLATES[k].map(t => `<button class="chip" data-word="${k}">${esc(t)}</button>`).join('')}</div>
         <textarea id="note-${k}" data-note="${k}">${esc(cur.notes[k])}</textarea></div>`).join('')}
 
-    <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<button id="cancel-session" style="background:var(--surf)">${T.common.cancel}</button></div>`;
+    <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<button id="cancel-session" style="background:var(--surf)">${T.common.cancel}</button></div>
+    </div></div>`;
 
   if (!massage) setupFoot();
   function setupFoot() {

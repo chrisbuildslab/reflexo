@@ -64,6 +64,17 @@ function renderNav() {
 const syncQuietly = () => { syncNow().catch(() => { /* shown on the backup screen */ }); };
 
 let shownHash = null;
+const isWide = () => window.matchMedia('(min-width: 1100px)').matches;
+
+function renderSplit(clientId) {
+  if (!$('pane-list')) $('app').innerHTML = '<div class="split"><section id="pane-list" class="pane-list"></section><section id="pane-detail" class="pane-detail"></section></div>';
+  showClients();
+  if (clientId) showClient(clientId);
+  else $('pane-detail').innerHTML = `<div class="pane-empty">${icon('clients')}<p>${T.clients.pickOne}</p></div>`;
+}
+document.addEventListener('clients-changed', () => { if ($('pane-list')) showClients(); });
+// Crossing the computer / phone width changes the layout.
+window.matchMedia('(min-width: 1100px)').addEventListener('change', () => { if (isUnlocked()) render(true); });
 function render(keepScroll = false) {
   clearLeaveGuard();   // the screen drawn below sets its own, if it edits something
   shownHash = location.hash;
@@ -76,7 +87,11 @@ function render(keepScroll = false) {
     a.classList.toggle('on', a.dataset.tab === active);
     if (a.dataset.tab === active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  if (screen) screen.show(hash.slice(screen.prefix.length).replace(/^-/, ''));
+  // Computer: the client list and the open client side by side; sessions and others use the whole width.
+  const split = isWide() && (hash === 'clients' || hash.startsWith('client-'));
+  $('app').classList.toggle('wide', split || hash.startsWith('session-'));
+  if (split) renderSplit(hash.startsWith('client-') ? hash.slice('client-'.length) : null);
+  else if (screen) screen.show(hash.slice(screen.prefix.length).replace(/^-/, ''));
   else tab.show();
   if (!keepScroll) window.scrollTo(0, 0);
 }

@@ -22,7 +22,7 @@ export function clientRow(c, options = {}) {
     <span class="item-body"><span class="item-title">${esc(c.name)}</span><br><span class="item-sub">${sub}</span></span>${icon('chevron')}`;
   return options.pick
     ? `<button class="item" data-pick="${c.id}">${content}</button>`
-    : `<a class="item" href="#client-${c.id}">${content}</a>`;
+    : `<a class="item${location.hash === '#client-' + c.id ? ' current' : ''}" href="#client-${c.id}"${location.hash === '#client-' + c.id ? ' aria-current="true"' : ''}>${content}</a>`;
 }
 
 export function addClient() {
@@ -35,7 +35,7 @@ export function showClients() {
   const q = query.toLowerCase();
   const list = store.db.clients.filter(c => c.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
 
-  app().innerHTML = `
+  app('list').innerHTML = `
     <div class="pagehead"><h1>${T.clients.title}</h1><button class="pri" id="new-client">${icon('plus')} ${T.clients.add}</button></div>
     <div class="search" style="margin-bottom:12px">${icon('search')}<input id="q" type="search" placeholder="${T.clients.search}" value="${esc(query)}" aria-label="${T.clients.search}"></div>
     <div class="list">${list.map(c => clientRow(c)).join('') || `<p class="muted">${T.clients.none}</p>`}</div>

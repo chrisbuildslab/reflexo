@@ -52,6 +52,7 @@
 
   /* Sizes */
   --max-width: 1100px;
+  --side-width: 88px;   /* computer side bar */
   --radius: 12px;
   --radius-card: 18px;
   --radius-tile: 20px;

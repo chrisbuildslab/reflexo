@@ -3,8 +3,10 @@
 export const $ = id => document.getElementById(id);
 export const $$ = sel => document.querySelectorAll(sel);
 
-// Main area where each screen is rendered.
-export const app = () => $('app');
+// Main area where each screen is rendered. On a computer the client screens share it in two panes
+// (app.js → renderSplit): app('list') = the client list, app('detail') = the open client; without
+// the split, both are the whole area.
+export const app = pane => (pane && $('pane-' + pane)) || $('app');
 
 // Short message next to a button (element #msg).
 export const message = t => { const m = $('msg'); if (m) m.textContent = t; };
