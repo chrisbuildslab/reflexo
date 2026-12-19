@@ -127,6 +127,7 @@ export const T = {
     continue: 'Continuer',
     quickEnabled: name => `${name} est activé.`,
     quickFailed: 'L’activation n’a pas abouti. Réessayez.',
+    quickNoPrf: 'La clé a été enregistrée dans un gestionnaire de mots de passe qui ne permet pas ce déverrouillage (Bitwarden, par exemple). Réessayez en l’enregistrant dans « Mots de passe » d’Apple. Vous pouvez supprimer de votre gestionnaire la clé « Carnet de soins » qui vient d’être créée.',
     lockAfter: 'Verrouiller après',
     lockChoices: { 5: '5 min', 15: '15 min', 60: '1 h', 0: 'Jamais' },
     lockHelp: 'Sans utilisation. Le carnet demande aussi de le déverrouiller à chaque ouverture.',

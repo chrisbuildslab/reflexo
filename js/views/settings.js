@@ -59,7 +59,8 @@ async function fillQuickUnlock() {
   $('quick-continue').onclick = async () => {
     const password = $('quick-password').value, msg = t => { $('quick-msg').textContent = t; };
     try { await decryptWithPassword(localPacket(), password); } catch (e) { msg(L.wrong); return; }
-    try { await enableBiometric(password); } catch (e) { msg(e.name === 'NotAllowedError' ? '' : S.quickFailed); return; }
+    try { await enableBiometric(password); }
+    catch (e) { msg(e.name === 'NotAllowedError' ? '' : e.message === 'noPrf' ? S.quickNoPrf : S.quickFailed); return; }
     await fillQuickUnlock();
     $('quick-unlock').insertAdjacentHTML('afterbegin', `<p style="margin:0 0 6px;font-weight:600">${S.quickEnabled(name)}</p>`);
   };

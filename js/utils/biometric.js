@@ -10,6 +10,7 @@
 const KEY = 'reflexo-biometric';   // { id, salt, iv, data } in base64
 const enc = new TextEncoder(), dec = new TextDecoder();
 const random = n => crypto.getRandomValues(new Uint8Array(n));
+const toB64url = bytes => toB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const toB64 = bytes => { let s = ''; new Uint8Array(bytes).forEach(b => { s += String.fromCharCode(b); }); return btoa(s); };
 const fromB64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 
@@ -78,10 +79,18 @@ export async function enableBiometric(password) {
     extensions: { prf: { eval: { first: salt } } },
   } });
   const prf = credential.getClientExtensionResults().prf;
-  if (!prf || prf.enabled === false) throw new Error('prf');
   const id = new Uint8Array(credential.rawId);
-  // Some browsers give the secret at creation; Safari asks for Face ID a second time.
-  const secret = prf.results?.first ? new Uint8Array(prf.results.first) : await secretFor(id, salt);
+  let secret = prf?.results?.first ? new Uint8Array(prf.results.first) : null;
+  if (!secret && prf?.enabled !== false) {
+    // Some browsers give the secret at creation; Safari asks for Face ID a second time.
+    try { secret = await secretFor(id, salt); } catch (e) { if (e.name === 'NotAllowedError') throw e; }
+  }
+  if (!secret) {
+    // The passkey was saved by a manager without this feature (e.g. Bitwarden): it is useless here,
+    // so ask the manager to forget it (where the browser can), and say so on screen.
+    try { await PublicKeyCredential.signalUnknownCredential?.({ rpId: location.hostname, credentialId: toB64url(id) }); } catch (e) { /* not supported */ }
+    throw new Error('noPrf');
+  }
   const iv = random(12);
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(secret), enc.encode(password));
   localStorage.setItem(KEY, JSON.stringify({ id: toB64(id), salt: toB64(salt), iv: toB64(iv), data: toB64(data) }));
