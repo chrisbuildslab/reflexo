@@ -85,6 +85,7 @@ export function showAtlas() {
   const segments = Object.entries(A.modes)
     .map(([k, name]) => `<button class="${state.mode === k ? 'on' : ''}" data-mode="${k}" aria-pressed="${state.mode === k}">${name}</button>`).join('');
   app().innerHTML = `
+    <a class="back" href="#practices">${icon('back')}${T.practices.back}</a>
     <div class="pagehead"><h1>${A.title}</h1></div>
     <div class="segments" role="group">${segments}</div>
     ${state.mode === 'meridians' ? meridiansMode() : footMode()}`;

@@ -21,6 +21,7 @@ import { showSession } from './views/session.js';
 import { showNewSession } from './views/new-session.js';
 import { showMap } from './views/map.js';
 import { showAtlas } from './views/atlas.js';
+import { showPractices } from './views/practices.js';
 import { showQuiz } from './views/quiz.js';
 import { showLock } from './views/lock.js';
 import { showBackup } from './views/backup.js';
@@ -33,8 +34,7 @@ import { lockMinutes } from './utils/biometric.js';
 const TABS = [
   { id: 'home',    name: T.nav.home,    icon: 'home',    show: showHome },
   { id: 'clients', name: T.nav.clients, icon: 'clients', show: showClients },
-  { id: 'map',     name: T.nav.map,     icon: 'foot',    show: showMap },
-  { id: 'atlas',   name: T.nav.atlas,   icon: 'atlas',   show: showAtlas },
+  { id: 'practices', name: T.nav.practices, icon: 'leaf', show: showPractices },
   { id: 'settings', name: T.nav.settings, icon: 'settings', show: showSettings },
 ];
 
@@ -43,6 +43,8 @@ const SCREENS = [
   { prefix: 'client-',     tab: 'clients', show: showClient },
   { prefix: 'session-',    tab: 'clients', show: showSession },
   { prefix: 'new-session', tab: 'home',    show: showNewSession },
+  { prefix: 'map',         tab: 'practices', show: showMap },     // practices: opened from the Pratiques tab
+  { prefix: 'atlas',       tab: 'practices', show: showAtlas },
   { prefix: 'quiz',        tab: 'settings', show: showQuiz },       // quiz: opened from Settings
   { prefix: 'backup',      tab: 'settings', show: showBackup },
 ];

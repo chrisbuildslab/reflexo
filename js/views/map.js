@@ -25,6 +25,7 @@ export function showMap() {
     : q ? `<p class="muted">${T.map.noZone}</p>` : '';
 
   app().innerHTML = `
+    <a class="back" href="#practices">${icon('back')}${T.practices.back}</a>
     <div class="pagehead"><h1>${T.map.title}</h1></div>
     <div class="search">${icon('search')}<input id="zone-search" type="search" placeholder="${T.map.search}" value="${esc(state.query)}" aria-label="${T.map.search}"></div>
     ${results}

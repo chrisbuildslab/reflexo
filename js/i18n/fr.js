@@ -14,7 +14,7 @@ export const T = {
     newClient: { title: 'Abandonner ce nouveau client ?', text: 'Ce que vous avez saisi ne sera pas enregistré.', ok: 'Abandonner', cancel: 'Continuer la saisie' },
     client: { title: 'Quitter sans enregistrer ?', text: 'Vos modifications de la fiche seront perdues.', ok: 'Quitter sans enregistrer', cancel: 'Continuer' },
   },
-  nav: { home: 'Accueil', clients: 'Clients', map: 'Réflexo', atlas: 'MTC', settings: 'Réglages' },
+  nav: { home: 'Accueil', clients: 'Clients', practices: 'Pratiques', settings: 'Réglages' },
 
   home: {
     hello: 'Bonjour',
@@ -263,6 +263,16 @@ export const T = {
       advice: 'Conseils donnés',
     },
     save: 'Enregistrer la séance',
+  },
+
+  practices: {
+    title: 'Pratiques',
+    soon: 'Bientôt',
+    back: 'Pratiques',
+    reflexology: { name: 'Réflexologie plantaire', sub: 'Zones réflexes des pieds, méthode Ingham' },
+    emotional: { name: 'Réflexologie émotionnelle', sub: 'Émotions et zones, inspirée de la médecine chinoise' },
+    tcm: { name: 'Médecine chinoise', sub: 'Méridiens, horloge et points du pied' },
+    massage: { name: 'Massage bien-être', sub: 'Protocoles, zones du corps et huiles' },
   },
 
   map: {
