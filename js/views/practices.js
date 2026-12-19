@@ -9,7 +9,7 @@ const P = T.practices;
 // ready: false = shown as "Bientôt" until its screen exists.
 const PRACTICES = [
   { id: 'reflexology', route: 'map',       icon: 'foot',  ready: true },
-  { id: 'emotional',   route: 'emotional', icon: 'heart', ready: false },
+  { id: 'emotional',   route: 'emotional', icon: 'heart', ready: true },
   { id: 'tcm',         route: 'atlas',     icon: 'atlas', ready: true },
   { id: 'massage',     route: 'massage',   icon: 'hand',  ready: false },
 ];

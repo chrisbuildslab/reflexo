@@ -9,7 +9,8 @@ import { esc, plural, newId } from '../utils/text.js';
 import { today, longDate, shortDate, age } from '../utils/dates.js';
 import { bothFeet, zoneFromKey } from '../components/foot.js';
 import { icon } from '../components/icons.js';
-import { askConfirm, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
+import { askConfirm, askChoice, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
+import { SESSION_TYPES, typeOf } from '../data/session-types.js';
 import { initials } from './clients.js';
 
 const SHORT_FIELDS = [['name'], ['birthDate', 'date'], ['phone', 'tel'], ['email', 'email']];
@@ -24,8 +25,16 @@ const sensitiveCount = s => Object.values(s.zones).filter(v => v > 0).length;
 const daysSince = date => Math.round((new Date(today() + 'T12:00') - new Date(date + 'T12:00')) / 86400000);
 
 // Opens a new session (draft) for this client.
-export function startSession(clientId) {
-  store.draft = { id: newId('s'), clientId, date: today(), reason: '', zones: {}, points: [], notes: { before: '', observations: '', reactions: '', advice: '' } };
+// First asks which kind of session (reflexology, emotional reflexology, TCM): the form adapts to it.
+export async function startSession(clientId) {
+  const c = getClient(clientId);
+  const type = await askChoice({
+    title: T.sessionTypes.ask(c ? c.name : ''), text: T.sessionTypes.help, cancel: T.common.cancel,
+    choices: SESSION_TYPES.map(t => ({ id: t.id, label: T.sessionTypes[t.id], iconHtml: icon(t.icon, 'ico small') })),
+  });
+  if (!type) return;
+  store.draft = { id: newId('s'), clientId, type, date: today(), reason: '', zones: {}, points: [], emotions: [], feelings: '',
+    notes: { before: '', observations: '', reactions: '', advice: '' } };
   goTo('session-' + store.draft.id);
 }
 
@@ -100,7 +109,8 @@ function trackingBlock(ss) {
 function sessionRow(s) {
   const n = sensitiveCount(s);
   const pts = s.points.length ? ' · ' + s.points.join(', ') : '';
-  return `<a class="item" href="#session-${s.id}"><span class="item-body"><span class="item-title">${longDate(s.date)}</span><br>
+  const kind = typeOf(s) === 'reflexology' ? '' : ` <span class="type-tag">${T.sessionTypes.short[typeOf(s)]}</span>`;
+  return `<a class="item" href="#session-${s.id}"><span class="item-body"><span class="item-title">${longDate(s.date)}</span>${kind}<br>
     <span class="item-sub">${esc(s.reason) || '—'} · ${plural(n, C.sensitiveZone, C.sensitiveZones)}${pts}</span></span>${icon('chevron')}</a>`;
 }
 

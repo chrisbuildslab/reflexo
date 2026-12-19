@@ -265,6 +265,32 @@ export const T = {
     save: 'Enregistrer la séance',
   },
 
+  // Kinds of session (js/data/session-types.js), asked when a session starts
+  sessionTypes: {
+    ask: name => name ? `Quel soin pour ${name} ?` : 'Quel soin ?',
+    help: 'La fiche de séance s’adapte au soin.',
+    reflexology: 'Réflexologie plantaire', emotional: 'Réflexologie émotionnelle', tcm: 'Médecine chinoise',
+    short: { reflexology: 'Réflexo', emotional: 'Émotionnelle', tcm: 'MTC' },
+  },
+
+  // Emotional reflexology (page and session card)
+  emotional: {
+    title: 'Réflexologie émotionnelle',
+    pick: 'Choisissez un élément',
+    balance: 'En équilibre :',
+    zones: 'Zones liées',
+    tips: 'Pistes en séance',
+    tipZones: 'Travailler ces zones en douceur, plus longuement',
+    tipPoints: 'Points MTC :',
+    tipQuestions: 'Pour ouvrir la parole :',
+    note: 'Correspondances classiques de la médecine chinoise, à adapter selon votre formation.',
+    sessionCard: 'Émotions exprimées',
+    elementsConcerned: 'Éléments concernés :',
+    noneYet: 'Touchez les émotions que la personne exprime.',
+    feelings: 'Ce que la personne a confié',
+    mapHint: 'Les zones liées aux émotions choisies sont entourées de la couleur de leur élément.',
+  },
+
   practices: {
     title: 'Pratiques',
     soon: 'Bientôt',

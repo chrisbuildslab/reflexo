@@ -13,6 +13,9 @@ import { bothFeet, sole, topView, pointsSvg, zoneName, sensitivityLegend } from 
 import { enableMagnifier, magnifierHelp } from '../components/magnifier.js';
 import { icon } from '../components/icons.js';
 import { askConfirm, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
+import { EMOTIONS, elementsOf, elementZonesCss } from '../data/emotions.js';
+import { ELEMENTS } from '../data/meridians.js';
+import { typeOf } from '../data/session-types.js';
 
 const levels = T.sensitivity.levels;
 const S = T.session;
@@ -26,6 +29,8 @@ export function showSession(id) {
   if (!s) { goTo('clients'); return; }
   const c = getClient(s.clientId);
   const cur = structuredClone(s);
+  cur.emotions = cur.emotions || [];
+  const emotional = typeOf(cur) === 'emotional';
   // Previous session of the same client, for the dotted reminder.
   const previous = sessionsOf(c.id).filter(x => x.id !== cur.id && x.date <= cur.date).pop();
   const reminder = previous ? previous.zones : null;
@@ -34,13 +39,21 @@ export function showSession(id) {
   app().innerHTML = `
     <a class="back" href="#client-${c.id}">${icon('back')}${esc(c.name)}</a>
     <div class="pagehead"><h1>${isNew ? S.new : S.of + longDate(s.date)}</h1></div>
+    ${typeOf(cur) === 'reflexology' ? '' : `<p style="margin:-6px 0 12px"><span class="type-tag" style="margin:0">${T.sessionTypes[typeOf(cur)]}</span></p>`}
     ${contraindications.length ? `<div class="alert">${icon('alert')}<span><strong>${S.warning}</strong> ${contraindications.map(esc).join(', ')}</span></div>` : ''}
     <div class="grid" style="margin-bottom:16px">
       <div><label for="session-date">${S.date}</label><input type="date" id="session-date" value="${esc(cur.date)}"></div>
       <div><label for="session-reason">${S.reason}</label><input id="session-reason" value="${esc(cur.reason)}" placeholder="${S.reasonPlaceholder}"></div>
     </div>
 
-    <h2>${S.map}</h2>
+    ${emotional ? `<div class="card" style="margin-bottom:16px">
+      <strong>${T.emotional.sessionCard}</strong>
+      <div style="margin-top:8px">${EMOTIONS.map(e => `<button class="chip${cur.emotions.includes(e.id) ? ' on' : ''}" data-emotion="${e.id}" aria-pressed="${cur.emotions.includes(e.id)}">${esc(e.label)}</button>`).join('')}</div>
+      <p class="muted el-names" id="emotion-elements" style="margin:4px 0 0"></p>
+      <label for="session-feelings" style="margin-top:12px">${T.emotional.feelings}</label>
+      <textarea id="session-feelings">${esc(cur.feelings || '')}</textarea>
+    </div><style id="emotion-style"></style>` : ''}
+    <h2>${S.map}</h2>${emotional ? `<p class="muted" style="margin:-4px 0 6px">${T.emotional.mapHint}</p>` : ''}
     <p class="muted" style="margin:-4px 0 10px">${S.mapHelp}</p>
     <div class="feet-panel"><div id="foot-map"></div>${magnifierHelp()}</div>
     <div id="zone-info" aria-live="polite"></div>${sensitivityLegend()}
@@ -139,8 +152,27 @@ export function showSession(id) {
     mark(k);
   });
 
+  // Emotional reflexology: ticked emotions outline their element's zones on the foot map.
+  const drawEmotions = () => {
+    const els = elementsOf(cur.emotions);
+    $('emotion-style').textContent = elementZonesCss('#foot-map', els, true);
+    $('emotion-elements').innerHTML = els.length
+      ? T.emotional.elementsConcerned + ' ' + els.map(el => `<b style="color:${ELEMENTS[el.id].color}">${ELEMENTS[el.id].name}</b>`).join(' · ')
+      : T.emotional.noneYet;
+  };
+  if (emotional) {
+    drawEmotions();
+    $$('[data-emotion]').forEach(b => b.onclick = () => {
+      const id = b.dataset.emotion, on = !cur.emotions.includes(id);
+      cur.emotions = on ? [...cur.emotions, id] : cur.emotions.filter(x => x !== id);
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+      drawEmotions();
+    });
+  }
+
   // Unsaved changes (zones, points, fields): leaving or "Annuler" asks first.
   const snapshot = () => JSON.stringify({ ...cur, date: $('session-date').value, reason: $('session-reason').value.trim(),
+    feelings: emotional ? $('session-feelings').value.trim() : cur.feelings,
     notes: Object.fromEntries([...$$('[data-note]')].map(t => [t.dataset.note, t.value.trim()])) });
   const initial = snapshot();
   const leaveTexts = isNew ? T.leave.newSession : T.leave.session;
@@ -155,6 +187,7 @@ export function showSession(id) {
     clearLeaveGuard();
     cur.date = $('session-date').value || today();
     cur.reason = $('session-reason').value.trim();
+    if (emotional) cur.feelings = $('session-feelings').value.trim();
     $$('[data-note]').forEach(t => { cur.notes[t.dataset.note] = t.value.trim(); });
     const i = store.db.sessions.findIndex(x => x.id === cur.id);
     if (i >= 0) store.db.sessions[i] = cur; else store.db.sessions.push(cur);

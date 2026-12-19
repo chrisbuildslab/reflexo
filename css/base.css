@@ -133,3 +133,6 @@ button.chip.big { min-height: var(--tap); padding: 0 18px; }
 .confirm-sheet button { width: 100%; background: var(--card); }
 .confirm-sheet button.danger { background: var(--alert); color: var(--alert-ink); font-weight: 700; }
 @media (min-width: 700px) { .confirm-overlay { align-items: center; } }
+.confirm-sheet .choice-button { display: flex; align-items: center; gap: 12px; text-align: left; font-weight: 700; min-height: 64px; padding: 10px 12px; border-radius: 16px; }
+.choice-icon { width: 44px; height: 44px; background: var(--acc-bg); color: var(--acc-ink); }
+.choice-icon.alt { background: var(--yellow); color: var(--yellow-ink); }

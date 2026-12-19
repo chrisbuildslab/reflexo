@@ -130,3 +130,14 @@ body.locked { padding-bottom: 0; }
 .practices .item:nth-child(even) .practice-icon { background: var(--yellow); color: var(--yellow-ink); }
 .item.soon { opacity: .6; }
 .badge-soon { flex: none; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--surf); color: var(--muted); }
+
+/* Emotional reflexology */
+.type-tag { display: inline-block; vertical-align: 2px; margin-left: 6px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--yellow); color: var(--yellow-ink); }
+.elements { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 14px; }
+.element { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 0; border-radius: 14px; border: 2px solid transparent; background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; min-height: var(--tap); }
+.element i { width: 36px; height: 36px; border-radius: 50%; display: block; }
+.element.on { border-color: var(--acc); background: var(--card); font-weight: 800; }
+.eyebrow-el { font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.emotion-title { font-size: 22px; font-weight: 800; margin: 4px 0 2px; }
+.tips { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; }
+.el-names b { font-weight: 800; }
