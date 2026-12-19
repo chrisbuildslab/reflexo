@@ -57,7 +57,8 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 
 - **Barre latérale fine** (≥ 900 px) à la place des onglets du haut.
 - **≥ 1100 px** : Clients = **liste à gauche + fiche à droite** (`renderSplit` dans `app.js` ; `app('list')` / `app('detail')` dans `js/utils/dom.js` : sans écran large, les deux visent toute la zone) ; client ouvert entouré dans la liste ; enregistrer une fiche rafraîchit la liste (évènement `clients-changed`) ; chaque volet défile seul. **Séance sur deux colonnes** : `.session-layout` = `.s-head` (titre, date, motif, émotions) + `.s-visual` (pieds et points, ou protocole / silhouette / huiles du massage) fixe à gauche + `.s-notes` à droite ; sur téléphone, même ordre empilé.
-- Suite prévue (choix de l'utilisateur) : 4 noms au survol, 6 compte rendu client, 7 suivi plus visuel, 9 hors connexion, 10 mains / oreilles / vues de côté.
+- **Noms au survol** (2026-12-19, `js/components/tooltip.js`, `enableTooltips()` dans app.js) : sur ordinateur (souris), survoler une zone du pied, un point MTC ou une zone du corps affiche aussitôt son nom près du curseur (+ l'élément sur la page émotionnelle) ; rien sur écran tactile.
+- Suite prévue (choix de l'utilisateur) : 6 compte rendu client, 7 suivi plus visuel, 9 hors connexion, 10 mains / oreilles / vues de côté.
 
 ## iPhone / responsive
 
@@ -110,7 +111,7 @@ js/data/
 js/utils/               shapes.js (rect/ellipse/circle/line/path), dates.js, text.js (esc, plural, newId), random.js,
                         dom.js, storage.js, crypto.js, backup.js (synchronisation, fichier), merge.js (fusion de deux copies)
 js/components/          foot.js (sole, bothFeet, topView, pointsSvg, sensitivityLegend, zoneName, zoneAt…),
-                        clock.js (horloge des méridiens), body.js (silhouette, bodyViews), confirm.js (askConfirm, askChoice, setLeaveGuard), magnifier.js (loupe), icons.js (icon(name))
+                        clock.js (horloge des méridiens), tooltip.js (noms au survol), body.js (silhouette, bodyViews), confirm.js (askConfirm, askChoice, setLeaveGuard), magnifier.js (loupe), icons.js (icon(name))
 js/views/               home, clients, client, session, new-session, practices, map, emotional, massage (+ showProtocol), session-massage, atlas, quiz, lock, backup, settings — chacune exporte showX()
 worker/index.js         worker Cloudflare (API de sauvegarde ; le reste = fichiers du site)
 worker/gate.js          verrou d'accès au site (secret SITE_KEY, cookie)
@@ -165,6 +166,7 @@ Conventions :
 - 2026-12-18 (nuit) : correction d'un risque de perte : un nouveau navigateur envoyait ses données de démo en ligne dès la saisie du code, avant récupération. Désormais : pas d'envoi auto avant récupération ou remplacement confirmé (testé avec deux navigateurs).
 - 2026-12-18 (soir) : limite de 20 essais par minute sur la sauvegarde, mots de passe de 12 caractères, alertes SonarQube corrigées. **Code traduit en anglais** (identifiants, commentaires, classes CSS, routes, format des données) ; l'utilisateur n'ayant pas d'anciennes données, tout code de compatibilité a été retiré.
 
+- 2026-12-19 : **noms au survol de la souris** (point 4).
 - 2026-12-19 : **version ordinateur** (étape 1-2 de la liste d'améliorations) : barre latérale fine, clients liste + fiche, séance sur deux colonnes.
 - 2026-12-19 : réflexo émotionnelle : **loupe** et **sélection zone ↔ organe / élément**.
 - 2026-12-19 : **massage bien-être** (étape 2) : protocoles (exemples + perso, synchronisés : `db.protocols`, fusion et suivi des changements comme clients / séances), huiles et précautions, séance massage avec silhouette face / dos.

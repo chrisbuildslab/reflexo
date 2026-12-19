@@ -22,6 +22,7 @@ import { showNewSession } from './views/new-session.js';
 import { showMap } from './views/map.js';
 import { showAtlas } from './views/atlas.js';
 import { showPractices } from './views/practices.js';
+import { enableTooltips } from './components/tooltip.js';
 import { showEmotional } from './views/emotional.js';
 import { showMassage, showProtocol } from './views/massage.js';
 import { showQuiz } from './views/quiz.js';
@@ -126,6 +127,7 @@ document.addEventListener('visibilitychange', () => {
 
 applyTheme();
 renderNav();
+enableTooltips();
 // Leaving a screen with unsaved changes (link, tab, back): go back to it and ask first.
 window.addEventListener('hashchange', async () => {
   const texts = leaveGuard();
