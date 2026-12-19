@@ -68,8 +68,6 @@ export function showBackup() {
     <h2 class="section">${B.cloud}</h2>
     <div class="card">
       <p class="muted" style="margin-top:0">${B.cloudHelp}</p>
-      <label for="backup-code">${B.code}</label>
-      <div class="row" style="flex-wrap:nowrap"><input id="backup-code" type="password" autocomplete="off" placeholder="${B.codePlaceholder}" value="${esc(settings.backupKey)}"><button id="save-code" style="background:var(--surf);flex:none">${B.saveCode}</button></div>
       <label class="checkbox"><input type="checkbox" id="auto-backup" ${settings.autoBackup ? 'checked' : ''}> ${B.auto}</label>
       ${cloudActions(linked)}
       <p class="muted" id="cloud-msg" role="status"></p>
@@ -118,17 +116,6 @@ export function showBackup() {
   };
 
   // Online synchronisation
-  $('save-code').onclick = async () => {
-    settings.backupKey = $('backup-code').value.trim();
-    save();
-    if (!settings.backupKey) { msg('cloud-msg', B.codeSaved); return; }
-    if (settings.cloudLinked) { await sync(); return; }
-    msg('cloud-msg', '…');
-    try {
-      if (await cloudHasBackup()) msg('cloud-msg', B.existingBackup);
-      else { await sendThisDevice(); showBackup(); msg('cloud-msg', B.sent); }
-    } catch (e) { msg('cloud-msg', errorText(e)); }
-  };
   $('auto-backup').onchange = e => { settings.autoBackup = e.target.checked; save(); };
 
   if (linked) {
@@ -136,7 +123,6 @@ export function showBackup() {
     if (status().cloudError === 'otherPassword') $('other-password-form').hidden = false;
   } else {
     $('restore-cloud').onclick = async () => {
-      if (!settings.backupKey) { msg('cloud-msg', B.errors.config); return; }
       msg('cloud-msg', '…');
       try {
         if (await cloudHasBackup()) { msg('cloud-msg', ''); show('restore-cloud-form'); }
@@ -146,7 +132,6 @@ export function showBackup() {
     // Sending: if an online copy already exists, it is only replaced after a second, explicit tap.
     const sendButton = $('send-device');
     sendButton.onclick = async () => {
-      if (!settings.backupKey) { msg('cloud-msg', B.errors.config); return; }
       msg('cloud-msg', '…');
       try {
         const replace = !!sendButton.dataset.confirmed;

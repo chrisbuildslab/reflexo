@@ -9,13 +9,14 @@
 //     PUT /api/backup   stores the ENCRYPTED copy sent by the app (+ a dated copy), only if the header
 //                       X-Base-Version matches the current version ('none' = no copy yet, '*' = replace anyway):
 //                       otherwise 409, and the app merges the newer copy first (synchronisation between devices)
-//   Both require the header "Authorization: Bearer <BACKUP_KEY>".
+//   Both are reached only through the access gate (gate.js, secret SITE_KEY): only a device that entered the
+//   access code has the cookie. Without SITE_KEY the site is open, so the backup stays closed (403).
 //
 // The worker never receives readable data: the app encrypts everything with the practitioner's password
 // before sending. Anything that does not look like an encrypted packet is refused.
 //
 // Bindings (wrangler.jsonc): BUCKET → R2 bucket "reflexo"; RATE_LIMITER → at most 60 calls per minute per IP address
-// (slows down repeated code guessing). Secrets: SITE_KEY and BACKUP_KEY (to be created in Cloudflare).
+// (slows down repeated code guessing). Secret: SITE_KEY (to be created in Cloudflare).
 
 import { checkAccess } from './gate.js';
 
@@ -28,17 +29,6 @@ const json = (status, body) => new Response(JSON.stringify(body), {
   headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
 });
 
-// Constant-time comparison, so the response time reveals nothing about the key.
-async function sameKey(received, expected) {
-  if (!received || !expected) return false;
-  const enc = new TextEncoder();
-  const [a, b] = await Promise.all([enc.encode(received), enc.encode(expected)].map(x => crypto.subtle.digest('SHA-256', x)));
-  const va = new Uint8Array(a), vb = new Uint8Array(b);
-  let diff = 0;
-  for (let i = 0; i < va.length; i++) diff |= va[i] ^ vb[i];
-  return diff === 0;
-}
-
 // An encrypted packet from the app { v: 1, salt, iv, data, … } — nothing else is accepted.
 function isEncryptedPacket(text) {
   try {
@@ -49,17 +39,15 @@ function isEncryptedPacket(text) {
 }
 
 async function backup(request, env) {
-  // Rate limiter first: every call counts, successful or not, before the code is even checked.
+  // Rate limiter first: every call counts.
   if (env.RATE_LIMITER) {
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const { success } = await env.RATE_LIMITER.limit({ key: ip });
     if (!success) return json(429, { error: 'too many requests' });
   }
-  if (!env.BACKUP_KEY) return json(500, { error: 'BACKUP_KEY not configured' });
+  // The access gate already checked the cookie; without SITE_KEY anyone could reach this, so it stays closed.
+  if (!env.SITE_KEY) return json(403, { error: 'SITE_KEY not configured: online backup closed' });
   if (!env.BUCKET) return json(500, { error: 'R2 binding BUCKET missing' });
-  const auth = request.headers.get('Authorization') || '';
-  const key = auth.startsWith('Bearer ') ? auth.slice(7) : '';
-  if (!(await sameKey(key, env.BACKUP_KEY))) return json(401, { error: 'key refused' });
 
   if (request.method === 'GET') {
     const known = request.headers.get('If-None-Match');

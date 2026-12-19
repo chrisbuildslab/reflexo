@@ -18,9 +18,9 @@ python3 -m http.server 8000
 1. Le bucket R2 `reflexo` doit exister (privé).
 2. Créer les secrets du worker, une seule fois (tableau de bord → Workers → reflexo → Settings → Variables and Secrets → Add → type *Secret*,
    ou `npx wrangler secret put NOM`) :
-   - `SITE_KEY` : code d'accès au site (tant qu'il n'existe pas, le site est ouvert à tous) ;
-   - `BACKUP_KEY` : code de sauvegarde, à saisir ensuite dans l'app, écran *Sauvegarde et sécurité*.
-   Utiliser de longs codes aléatoires.
+   - `SITE_KEY` : code d'accès au site. Tant qu'il n'existe pas, le site est ouvert à tous et la sauvegarde en ligne
+     reste fermée. Il protège aussi la sauvegarde en ligne (pas de code de sauvegarde séparé, choix du 2026-12-19).
+   Utiliser un long code aléatoire.
 3. Déployer : `npx wrangler deploy` depuis ce dossier, ou automatiquement si le worker est relié à ce dépôt GitHub.
 
 ## Où modifier quoi

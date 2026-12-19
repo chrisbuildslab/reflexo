@@ -5,7 +5,7 @@
 //   sessions : [{ id, clientId, date, reason, zones: { 'R:liver': 1..3 }, points: ['ST36'],
 //                 notes: { before, observations, reactions, advice }, updatedAt }]
 //   deleted  : { id: time }   deleted clients and sessions, so the deletion reaches the other devices
-//   settings : { autoBackup: bool, backupKey: text, cloudLinked: bool }   (this device only, never merged)
+//   settings : { autoBackup: bool, cloudLinked: bool }   (this device only, never merged)
 //              cloudLinked: this device is synchronised with the online copy (restored from it, or sent on purpose);
 //              until then nothing is sent automatically, so a new device cannot overwrite the online data.
 //
@@ -37,7 +37,7 @@ const normalize = db => {
   db.clients = db.clients || [];
   db.sessions = db.sessions || [];
   db.deleted = db.deleted || {};
-  db.settings = { autoBackup: true, backupKey: '', cloudLinked: false, ...(db.settings || {}) };
+  db.settings = { autoBackup: true, cloudLinked: false, ...(db.settings || {}) };
   return db;
 };
 

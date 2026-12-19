@@ -59,9 +59,9 @@ export const T = {
     // Keyed by the error codes of js/utils/backup.js and of this screen.
     errors: {
       network: 'Impossible de joindre la sauvegarde en ligne. Vérifiez votre connexion internet et réessayez.',
-      key: 'Le code de sauvegarde n’est pas le bon. Vérifiez-le et réessayez.',
+      access: 'Votre accès au carnet a expiré. Rechargez la page et saisissez le code d’accès.',
+      closed: 'La sauvegarde en ligne n’est pas encore activée sur ce carnet.',
       empty: 'Aucune sauvegarde en ligne pour l’instant.',
-      config: 'Saisissez d’abord votre code de sauvegarde.',
       server: 'La synchronisation n’a pas pu se faire. Réessayez dans quelques minutes.',
       tooManyAttempts: 'Trop d’essais en peu de temps. Patientez une minute, puis réessayez.',
       packet: 'Ce fichier n’est pas une sauvegarde du carnet.',
@@ -72,10 +72,6 @@ export const T = {
     cloud: 'Synchronisation en ligne',
     cloudHelp: 'Vos données, protégées par votre mot de passe, sont gardées en ligne et partagées entre vos appareils. Personne d’autre ne peut les lire.',
     sameEverywhere: 'Utilisez le même mot de passe sur tous vos appareils.',
-    code: 'Code de sauvegarde',
-    codePlaceholder: 'Votre code de sauvegarde',
-    saveCode: 'Enregistrer',
-    codeSaved: 'Code enregistré.',
     auto: 'Synchroniser automatiquement',
     syncNow: 'Synchroniser maintenant',
     syncDone: 'Synchronisé.',

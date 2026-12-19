@@ -1,7 +1,7 @@
 // Configuration of the Cloudflare worker "reflexo" (site + encrypted backups to R2).
 // Deployment: `npx wrangler deploy` from this folder, or automatically when the worker is linked to the GitHub repository.
-// Secrets to create once (never in this file): `npx wrangler secret put SITE_KEY` (access code of the site; while it
-// is not set the site stays open) and `npx wrangler secret put BACKUP_KEY` (online backup),
+// Secret to create once (never in this file): `npx wrangler secret put SITE_KEY` (access code of the site; while it
+// is not set the site stays open and the online backup stays closed),
 // or in the dashboard: Worker reflexo → Settings → Variables and Secrets → Add → type Secret.
 {
   "name": "reflexo",

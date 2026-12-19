@@ -36,15 +36,14 @@ const failed = code => { setStatus({ cloudError: code, cloudAttempt: Date.now() 
 const dataListeners = [];
 export const onRemoteData = f => dataListeners.push(f);
 
-export const cloudConfigured = () => !!(store.db && store.db.settings.backupKey);
-export const isLinked = () => cloudConfigured() && store.db.settings.cloudLinked;
+// Access to the online copy comes from the site's access code (a cookie the browser sends by itself).
+export const isLinked = () => !!(store.db && store.db.settings.cloudLinked);
 
 /* ---------- Talking to the worker ---------- */
 
-const auth = () => ({ 'Authorization': 'Bearer ' + store.db.settings.backupKey });
-
 function responseError(res) {
-  if (res.status === 401) return 'key';
+  if (res.status === 401) return 'access';      // no access cookie (expired, or another address)
+  if (res.status === 403) return 'closed';      // access code not set up on the site yet
   if (res.status === 404) return 'empty';
   if (res.status === 409) return 'conflict';
   if (res.status === 429) return 'tooManyAttempts';
@@ -58,7 +57,7 @@ async function call(method, options) {
 
 // Online copy: { none } | { unchanged } | { text, version }. knownVersion: skip the download if it is the same.
 async function getRemote(knownVersion) {
-  const headers = auth();
+  const headers = {};
   if (knownVersion) headers['If-None-Match'] = knownVersion;
   const res = await call('GET', { headers });
   if (res.status === 404) return { none: true };
@@ -70,7 +69,7 @@ async function getRemote(knownVersion) {
 // Sends a packet. base = version it starts from, 'none' (no online copy yet) or '*' (replace whatever is there).
 // Returns the new version, or null if the online copy changed in between.
 async function putRemote(packet, base) {
-  const res = await call('PUT', { headers: { ...auth(), 'Content-Type': 'application/json', 'X-Base-Version': base }, body: packet });
+  const res = await call('PUT', { headers: { 'Content-Type': 'application/json', 'X-Base-Version': base }, body: packet });
   if (res.status === 409) return null;
   if (!res.ok) throw failed(responseError(res));
   return (await res.json()).version;
