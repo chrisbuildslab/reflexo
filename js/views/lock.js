@@ -11,7 +11,14 @@ import { icon } from '../components/icons.js';
 const L = T.lock;
 
 // onSuccess: called once the data is decrypted.
+// Face ID starts by itself only when the app is opened or comes back to the screen,
+// not when it locks while in use ("Verrouiller maintenant", inactivity).
+let firstShow = true, backAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') backAt = Date.now(); });
+
 export function showLock(onSuccess) {
+  const justOpened = firstShow || Date.now() - backAt < 1500;
+  firstShow = false;
   document.body.classList.add('locked');
   if (!encryptionAvailable()) {
     app().innerHTML = `<div class="lock"><div class="lock-box"><p>${L.unavailable}</p></div></div>`;
@@ -61,11 +68,15 @@ export function showLock(onSuccess) {
 
   if (withFaceId) {
     const faceButton = $('face-id');
+    let busy = false;
     faceButton.onclick = async () => {
+      if (busy) return;
       show('');
       let password;
+      busy = true;
       try { password = await passwordFromBiometric(); }
-      catch (err) { show(err.name === 'NotAllowedError' ? '' : L.faceIdFailed); return; }   // cancelled: nothing to say
+      catch (err) { busy = false; show(err.name === 'NotAllowedError' ? '' : L.faceIdFailed); return; }   // cancelled: nothing to say
+      busy = false;
       faceButton.disabled = true; faceButton.textContent = L.opening;
       try { await unlock(password); opened(); }
       catch (err) {
@@ -75,6 +86,21 @@ export function showLock(onSuccess) {
         $('lock-error').textContent = L.faceIdStale;
       }
     };
+    // Start Face ID straight away (and again each time the app comes back), so one look is enough.
+    // If the browser wants a tap first, it refuses quietly and the button stays there.
+    const autoStart = () => {
+      if (!faceButton.isConnected) { document.removeEventListener('visibilitychange', onVisibility); return; }
+      if (document.visibilityState !== 'visible' || faceButton.disabled || busy) return;
+      faceButton.click();
+    };
+    // Only after a real trip to the background (the Face ID sheet itself must not start it again).
+    let wasHidden = false;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') { wasHidden = true; return; }
+      if (wasHidden) { wasHidden = false; autoStart(); }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    if (justOpened) setTimeout(autoStart, 300);
   }
   confirmButton('erase-all', L.confirmErase, () => { eraseAll(); disableBiometric(); showLock(onSuccess); });
 }

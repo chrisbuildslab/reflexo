@@ -34,6 +34,7 @@ const TABS = [
   { id: 'clients', name: T.nav.clients, icon: 'clients', show: showClients },
   { id: 'map',     name: T.nav.map,     icon: 'foot',    show: showMap },
   { id: 'atlas',   name: T.nav.atlas,   icon: 'atlas',   show: showAtlas },
+  { id: 'settings', name: T.nav.settings, icon: 'settings', show: showSettings },
 ];
 
 // Screens opened from a tab: #prefix-id (or #prefix alone).
@@ -41,9 +42,8 @@ const SCREENS = [
   { prefix: 'client-',     tab: 'clients', show: showClient },
   { prefix: 'session-',    tab: 'clients', show: showSession },
   { prefix: 'new-session', tab: 'home',    show: showNewSession },
-  { prefix: 'settings',    tab: 'home',    show: showSettings },
-  { prefix: 'quiz',        tab: 'home',    show: showQuiz },        // quiz: opened from Settings
-  { prefix: 'backup',      tab: 'home',    show: showBackup },
+  { prefix: 'quiz',        tab: 'settings', show: showQuiz },       // quiz: opened from Settings
+  { prefix: 'backup',      tab: 'settings', show: showBackup },
 ];
 
 function renderNav() {

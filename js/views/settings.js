@@ -1,4 +1,4 @@
-// "Settings" screen (gear on the home screen): appearance, backup and synchronisation, quick unlock (Face ID /
+// "Settings" tab: appearance, backup and synchronisation, quick unlock (Face ID /
 // Touch ID) and lock delay, password, demo data.
 
 import { T } from '../i18n/index.js';
@@ -69,7 +69,6 @@ async function fillQuickUnlock() {
 export function showSettings() {
   const theme = getTheme();
   app().innerHTML = `
-    <a class="back" href="#home">${icon('back')}${T.nav.home}</a>
     <div class="pagehead"><h1>${S.title}</h1></div>
 
     <h2>${S.appearance}</h2>

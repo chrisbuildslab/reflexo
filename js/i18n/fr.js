@@ -7,7 +7,7 @@ export const T = {
     subtitle: 'Réflexologie · médecine chinoise',
     loading: 'Chargement…',
   },
-  nav: { home: 'Accueil', clients: 'Clients', map: 'Carte', atlas: 'MTC' },
+  nav: { home: 'Accueil', clients: 'Clients', map: 'Réflexo', atlas: 'MTC', settings: 'Réglages' },
 
   home: {
     hello: 'Bonjour',
@@ -255,7 +255,7 @@ export const T = {
   },
 
   map: {
-    title: 'Carte du pied',
+    title: 'Réflexologie',
     search: 'Chercher une zone : vessie, épaule…',
     noZone: 'Aucune zone trouvée.',
     notedIn: (n, c) => `Notée sensible dans ${n} séance${n > 1 ? 's' : ''}, chez ${c} client${c > 1 ? 's' : ''}.`,
