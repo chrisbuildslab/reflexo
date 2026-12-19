@@ -280,6 +280,8 @@ export const T = {
     balance: 'En équilibre :',
     zones: 'Zones liées',
     tips: 'Pistes en séance',
+    touchZone: 'Touchez une zone du pied pour savoir à quel organe et quel élément elle correspond, ou un organe ci-dessus pour voir sa zone.',
+    noElement: 'Cette zone n’est liée à aucun des cinq éléments dans cette carte.',
     tipZones: 'Travailler ces zones en douceur, plus longuement',
     tipPoints: 'Points MTC :',
     tipQuestions: 'Pour ouvrir la parole :',

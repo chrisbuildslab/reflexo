@@ -50,9 +50,13 @@ export const emotionLabel = id => EMOTIONS.find(e => e.id === id)?.label || id;
 // Elements touched by a list of emotion ids, in the order of EMOTION_ELEMENTS.
 export const elementsOf = ids => EMOTION_ELEMENTS.filter(el => ids.some(id => EMOTIONS.find(e => e.id === id)?.element === el.id));
 
-// CSS that colours these elements' zones inside `scope` (fill, or a dashed outline).
+// Elements whose zones include this zone id.
+export const elementsOfZone = zoneId => EMOTION_ELEMENTS.filter(el => el.zones.includes(zoneId));
+
+// CSS that colours these elements' zones inside `scope` (one selector or a list; fill, or a dashed outline).
 export function elementZonesCss(scope, elements, outline = false) {
-  return elements.map(el => el.zones.map(z => `${scope} [data-z$=":${z}"]:not(.line-target)`).join(',') +
+  const scopes = [].concat(scope);
+  return elements.map(el => el.zones.flatMap(z => scopes.map(sc => `${sc} [data-z$=":${z}"]:not(.line-target)`)).join(',') +
     (outline ? `{stroke:${el.soft}!important;stroke-width:3.5!important;stroke-dasharray:6 3}`
              : `{fill:${el.soft}!important;stroke:${el.soft}!important}`)).join('\n');
 }
