@@ -10,7 +10,7 @@ import { esc } from '../utils/text.js';
 import { today } from '../utils/dates.js';
 import { icon } from '../components/icons.js';
 import { zoneFromKey } from '../components/foot.js';
-import { SESSION_TYPES, typeOf } from '../data/session-types.js';
+import { SESSION_TYPES, hasType } from '../data/session-types.js';
 
 const H = T.home;
 // One soft colour per kind of care (readable in light and dark themes).
@@ -28,7 +28,7 @@ function monthFigures(sessions, month) {
 }
 
 function typeMix(inMonth) {
-  const counts = SESSION_TYPES.map(t => ({ t, n: inMonth.filter(s => typeOf(s) === t.id).length })).filter(x => x.n);
+  const counts = SESSION_TYPES.map(t => ({ t, n: inMonth.filter(s => hasType(s, t.id)).length })).filter(x => x.n);
   if (!counts.length) return `<p class="muted small-text">${H.nothingYet}</p>`;
   return `<div class="mix">${counts.map(x => `<span style="flex:${x.n};background:${TYPE_COLOR[x.t.id]}"></span>`).join('')}</div>
     <div class="mix-legend">${counts.map(x => `<span><i style="background:${TYPE_COLOR[x.t.id]}"></i>${T.sessionTypes.short[x.t.id]} ${x.n}</span>`).join('')}</div>`;

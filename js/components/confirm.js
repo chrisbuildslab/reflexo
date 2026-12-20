@@ -25,27 +25,40 @@ export function askConfirm({ title, text = '', ok, cancel, danger = true }) {
   });
 }
 
-// Choice sheet ("Quel soin ?"): resolves to the chosen id, or null when closed.
-// choices: [{ id, label, iconHtml }]
-export function askChoice({ title, text = '', choices, cancel }) {
+// Sheet with boxes to tick ("Quels soins ?"): resolves to the list of ticked ids, or null when closed.
+// choices: [{ id, label, iconHtml }], picked: ids ticked at first. At least one must stay ticked.
+export function askChoices({ title, text = '', choices, picked = [], ok, cancel }) {
   return new Promise(resolve => {
+    let chosen = [...picked];
     const overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.innerHTML = `<div class="confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="choice-title">
         <h2 id="choice-title">${esc(title)}</h2>${text ? `<p class="muted">${esc(text)}</p>` : ''}
-        ${choices.map((c, i) => `<button class="choice-button" data-choice="${esc(c.id)}"><span class="avatar choice-icon${i % 2 ? ' alt' : ''}">${c.iconHtml || ''}</span>${esc(c.label)}</button>`).join('')}
-        <button class="large" data-choice="">${esc(cancel)}</button>
+        ${choices.map(c => `<button class="choice-button" data-choice="${esc(c.id)}" role="checkbox" aria-checked="${chosen.includes(c.id)}">
+          <span class="check-box" aria-hidden="true"></span><span class="choice-icon">${c.iconHtml || ''}</span>${esc(c.label)}</button>`).join('')}
+        <button class="pri large" data-ok>${esc(ok)}</button>
+        <button class="large" data-cancel>${esc(cancel)}</button>
       </div>`;
+    const okButton = overlay.querySelector('[data-ok]');
+    const refresh = () => {
+      overlay.querySelectorAll('[data-choice]').forEach(b => b.setAttribute('aria-checked', chosen.includes(b.dataset.choice)));
+      okButton.disabled = !chosen.length;
+    };
     const close = answer => { overlay.remove(); document.removeEventListener('keydown', onKey); resolve(answer); };
     const onKey = e => { if (e.key === 'Escape') close(null); };
     overlay.onclick = e => {
-      if (e.target === overlay) return close(null);
+      if (e.target === overlay || e.target.closest('[data-cancel]')) return close(null);
+      if (e.target.closest('[data-ok]')) return chosen.length && close(chosen);
       const b = e.target.closest('[data-choice]');
-      if (b) close(b.dataset.choice || null);
+      if (!b) return;
+      const id = b.dataset.choice;
+      chosen = chosen.includes(id) ? chosen.filter(x => x !== id) : [...chosen, id];
+      refresh();
     };
+    refresh();
     document.addEventListener('keydown', onKey);
     document.body.appendChild(overlay);
-    overlay.querySelector('[data-choice]').focus();
+    okButton.focus();
   });
 }
 

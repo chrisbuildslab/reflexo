@@ -6,7 +6,7 @@ import { NOTE_TEMPLATES, contraindicationLabel } from '../data/practice.js';
 import { POINTS, pointByCode } from '../data/meridians.js';
 import { FOOT_POINTS } from '../data/foot-points.js';
 import { store, save, getClient, getSession, sessionsOf } from '../utils/storage.js';
-import { $, $$, app, goTo, confirmButton } from '../utils/dom.js';
+import { $, $$, app, goTo, confirmButton, message } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
 import { today, longDate } from '../utils/dates.js';
 import { bothFeet, sole, topView, pointsSvg, zoneName, sensitivityLegend } from '../components/foot.js';
@@ -15,7 +15,7 @@ import { icon } from '../components/icons.js';
 import { askConfirm, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
 import { EMOTIONS, elementsOf, elementZonesCss } from '../data/emotions.js';
 import { ELEMENTS } from '../data/meridians.js';
-import { typeOf } from '../data/session-types.js';
+import { SESSION_TYPES, typesOf, usesFeet } from '../data/session-types.js';
 import { massageSectionsHtml, setupMassage, massageDefaults } from './session-massage.js';
 
 const levels = T.sensitivity.levels;
@@ -31,19 +31,39 @@ export function showSession(id) {
   const c = getClient(s.clientId);
   const cur = structuredClone(s);
   cur.emotions = cur.emotions || [];
-  const emotional = typeOf(cur) === 'emotional';
-  const massage = typeOf(cur) === 'massage';
-  if (massage) massageDefaults(cur);
+  cur.types = typesOf(cur);
+  delete cur.type;
   // Previous session of the same client, for the dotted reminder.
   const previous = sessionsOf(c.id).filter(x => x.id !== cur.id && x.date <= cur.date).pop();
   const reminder = previous ? previous.zones : null;
   const contraindications = c.contraindications.map(contraindicationLabel);
 
+  let initial = null;
+  draw();
+
+  // The page is drawn again when a practice is added or removed (chips at the top); typed text is kept in cur first.
+  function keepTyped() {
+    cur.date = $('session-date').value || cur.date;
+    cur.reason = $('session-reason').value;
+    if ($('session-feelings')) cur.feelings = $('session-feelings').value;
+    $$('[data-note]').forEach(t => { cur.notes[t.dataset.note] = t.value; });
+  }
+
+  function draw() {
+  const emotional = cur.types.includes('emotional');
+  const massage = cur.types.includes('massage');
+  const feet = usesFeet(cur);
+  if (massage) massageDefaults(cur);
+  const typeChips = SESSION_TYPES.map(t => {
+    const on = cur.types.includes(t.id);
+    return `<button class="chip type-chip${on ? ' on' : ''}" data-type-toggle="${t.id}" aria-pressed="${on}">${on ? icon('check', 'ico small') : ''}${T.sessionTypes.short[t.id]}</button>`;
+  }).join('');
+
   // Three blocks: on a computer the drawing (s-visual) stays on the left while the form scrolls on the right.
   app().innerHTML = `<div class="session-layout"><div class="s-head">
     <a class="back" href="#client-${c.id}">${icon('back')}${esc(c.name)}</a>
     <div class="pagehead"><h1>${isNew ? S.new : S.of + longDate(s.date)}</h1></div>
-    ${typeOf(cur) === 'reflexology' ? '' : `<p style="margin:-6px 0 12px"><span class="type-tag" style="margin:0">${T.sessionTypes[typeOf(cur)]}</span></p>`}
+    <div class="type-chips" role="group" aria-label="${T.sessionTypes.inSession}">${typeChips}</div>
     ${contraindications.length ? `<div class="alert">${icon('alert')}<span><strong>${S.warning}</strong> ${contraindications.map(esc).join(', ')}</span></div>` : ''}
     <div class="grid" style="margin-bottom:16px">
       <div><label for="session-date">${S.date}</label><input type="date" id="session-date" value="${esc(cur.date)}"></div>
@@ -58,7 +78,7 @@ export function showSession(id) {
       <textarea id="session-feelings">${esc(cur.feelings || '')}</textarea>
     </div><style id="emotion-style"></style>` : ''}
     </div><div class="s-visual">
-    ${massage ? massageSectionsHtml(cur) : `
+    ${feet ? `
     <h2>${S.map}</h2>${emotional ? `<p class="muted" style="margin:-4px 0 6px">${T.emotional.mapHint}</p>` : ''}
     <p class="muted" style="margin:-4px 0 10px">${S.mapHelp}</p>
     <div class="feet-panel"><div id="foot-map"></div>${magnifierHelp()}</div>
@@ -72,7 +92,8 @@ export function showSession(id) {
     <div class="search" style="margin-top:12px">${icon('search')}<input id="point-search" type="search" autocomplete="off" placeholder="${S.addPoint}" aria-label="${S.addPoint}"></div>
     <div id="point-suggestions" class="list" style="margin-top:8px"></div>
     <div id="point-chips" style="margin-top:10px"></div>
-    `}
+    ` : ''}
+    ${massage ? `${feet ? `<h2 class="section">${T.sessionTypes.massage}</h2>` : ''}${massageSectionsHtml(cur)}` : ''}
     </div><div class="s-notes">
     <h2 class="section">${S.notes}</h2>
     ${Object.keys(NOTE_TEMPLATES).map(k => `
@@ -84,7 +105,7 @@ export function showSession(id) {
     <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<button id="cancel-session" style="background:var(--surf)">${T.common.cancel}</button></div>
     </div></div>`;
 
-  if (!massage) setupFoot();
+  if (feet) setupFoot();
   function setupFoot() {
   // Foot map
   const describe = k => zoneName(k) + ' : ' + levels[cur.zones[k] || 0].toLowerCase();
@@ -183,11 +204,20 @@ export function showSession(id) {
     });
   }
 
+  // Adding or removing a practice (at least one stays).
+  $$('[data-type-toggle]').forEach(b => b.onclick = () => {
+    const id = b.dataset.typeToggle, on = cur.types.includes(id);
+    if (on && cur.types.length === 1) { message(T.sessionTypes.keepOne); return; }
+    keepTyped();
+    cur.types = SESSION_TYPES.map(t => t.id).filter(x => (x === id ? !on : cur.types.includes(x)));
+    draw();
+  });
+
   // Unsaved changes (zones, points, fields): leaving or "Annuler" asks first.
   const snapshot = () => JSON.stringify({ ...cur, date: $('session-date').value, reason: $('session-reason').value.trim(),
-    feelings: emotional ? $('session-feelings').value.trim() : cur.feelings,
+    feelings: emotional ? $('session-feelings').value.trim() : (cur.feelings || '').trim(),
     notes: Object.fromEntries([...$$('[data-note]')].map(t => [t.dataset.note, t.value.trim()])) });
-  const initial = snapshot();
+  if (initial === null) initial = snapshot();
   const leaveTexts = isNew ? T.leave.newSession : T.leave.session;
   setLeaveGuard(() => snapshot() !== initial, leaveTexts);
   $('cancel-session').onclick = async () => {
@@ -202,6 +232,10 @@ export function showSession(id) {
     cur.reason = $('session-reason').value.trim();
     if (emotional) cur.feelings = $('session-feelings').value.trim();
     $$('[data-note]').forEach(t => { cur.notes[t.dataset.note] = t.value.trim(); });
+    // What belongs to a practice removed from the session is not kept.
+    if (!feet) { cur.zones = {}; cur.points = []; }
+    if (!emotional) { cur.emotions = []; cur.feelings = ''; }
+    if (!massage) ['protocol', 'pressure', 'body', 'oils'].forEach(k => delete cur[k]);
     const i = store.db.sessions.findIndex(x => x.id === cur.id);
     if (i >= 0) store.db.sessions[i] = cur; else store.db.sessions.push(cur);
     store.draft = null;
@@ -214,4 +248,5 @@ export function showSession(id) {
     save();
     goTo('client-' + c.id);
   });
+  }
 }

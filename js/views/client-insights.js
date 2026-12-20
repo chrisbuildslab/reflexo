@@ -11,12 +11,12 @@ import { shortDate } from '../utils/dates.js';
 import { zoneFromKey } from '../components/foot.js';
 import { bodyViews } from '../components/body.js';
 import { bodyZoneName } from '../data/body-zones.js';
-import { typeOf } from '../data/session-types.js';
+import { hasType, usesFeet } from '../data/session-types.js';
 import { elementsOf, EMOTION_ELEMENTS } from '../data/emotions.js';
 import { ELEMENTS } from '../data/meridians.js';
 
 const I = T.insights;
-const footSessions = ss => ss.filter(s => typeOf(s) !== 'massage');
+const footSessions = ss => ss.filter(usesFeet);
 const zoneName = key => { const r = zoneFromKey(key); return r ? `${r.zone.name} · ${T.foot.shortSide[r.side]}` : key; };
 
 
@@ -101,7 +101,7 @@ export function drawCharts() {
 
 export function evolutionBlock(ss) {
   const feet = footSessions(ss);
-  const emotional = ss.filter(s => typeOf(s) === 'emotional' && (s.emotions || []).length);
+  const emotional = ss.filter(s => hasType(s, 'emotional') && (s.emotions || []).length);
   if (feet.length < 2 && !emotional.length) return '';
   let html = `<h2 class="section">${I.title}</h2>`;
   if (feet.length >= 2) {
@@ -150,7 +150,7 @@ function dots(values) {
 }
 
 export function tensionBlock(ss) {
-  const massages = ss.filter(s => typeOf(s) === 'massage' && s.body && Object.keys(s.body).length).slice(-MAX_MASSAGES);
+  const massages = ss.filter(s => hasType(s, 'massage') && s.body && Object.keys(s.body).length).slice(-MAX_MASSAGES);
   if (!massages.length) return '';
   const last = massages[massages.length - 1];
   const keys = [...new Set(massages.flatMap(s => Object.keys(s.body).filter(k => s.body[k] === 2)))];

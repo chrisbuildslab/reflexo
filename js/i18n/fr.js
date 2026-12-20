@@ -274,8 +274,12 @@ export const T = {
 
   // Kinds of session (js/data/session-types.js), asked when a session starts
   sessionTypes: {
-    ask: name => name ? `Quel soin pour ${name} ?` : 'Quel soin ?',
-    help: 'La fiche de séance s’adapte au soin.',
+    ask: name => name ? `Quels soins pour ${name} ?` : 'Quels soins ?',
+    help: 'Cochez une ou plusieurs pratiques. Vous pourrez encore en ajouter pendant la séance.',
+    start: 'Commencer',
+    and: ' et ',
+    inSession: 'Pratiques de cette séance',
+    keepOne: 'Gardez au moins une pratique.',
     reflexology: 'Réflexologie plantaire', emotional: 'Réflexologie émotionnelle', tcm: 'Médecine chinoise', massage: 'Massage bien-être',
     short: { reflexology: 'Réflexo', emotional: 'Émotionnelle', tcm: 'MTC', massage: 'Massage' },
   },

@@ -14,7 +14,7 @@ import { icon } from '../components/icons.js';
 import { pointByCode } from '../data/meridians.js';
 import { bodyZoneName } from '../data/body-zones.js';
 import { oilName, pressureName } from '../data/massage.js';
-import { typeOf } from '../data/session-types.js';
+import { typesOf, hasType, usesFeet } from '../data/session-types.js';
 import { allProtocols } from './session-massage.js';
 
 const R = T.report;
@@ -36,22 +36,21 @@ function footZones(zones) {
 
 // What the report says, as plain data (used by the page, the e-mail and the short message).
 function content(s, c) {
-  const massage = typeOf(s) === 'massage';
-  const worked = massage
-    ? Object.keys(s.body || {}).map(bodyZoneName)
-    : footZones(s.zones);
-  const points = massage ? [] : (s.points || []).map(code => { const p = pointByCode(code); return p ? `${code} ${p.name}` : code; });
+  // A session can mix practices: foot zones and massaged zones are listed together.
+  const massage = hasType(s, 'massage'), feet = usesFeet(s);
+  const worked = [...(feet ? footZones(s.zones) : []), ...(massage ? Object.keys(s.body || {}).map(bodyZoneName) : [])];
+  const points = !feet ? [] : (s.points || []).map(code => { const p = pointByCode(code); return p ? `${code} ${p.name}` : code; });
   const protocol = massage ? allProtocols().find(p => p.id === s.protocol) : null;
   const advice = (s.notes?.advice || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
   const me = store.db.settings.practitioner || {};
-  return { today: s.date === today(), massage, worked, points, protocol, advice, me, kind: T.sessionTypes[typeOf(s)], date: longDate(s.date),
+  return { today: s.date === today(), massage: massage && !feet, both: massage && feet, feet, worked, points, protocol, advice, me, kind: typesOf(s).map(t => T.sessionTypes[t]).join(T.sessionTypes.and), date: longDate(s.date),
     firstName: (c.name || '').split(' ')[0], oils: massage ? (s.oils || []).map(oilName) : [], pressure: massage ? pressureName(s.pressure) : '' };
 }
 
 function paperHtml(s, c, k, prefs) {
   const me = k.me;
   const zonesPart = prefs.zones ? `<h3>${k.massage ? R.workedMassage : R.worked}</h3>
-      ${prefs.drawing ? `<div class="report-drawing">${k.massage ? bodyViews(s.body || {}, { front: T.massage.front, back: T.massage.back }) : bothFeet(s.zones, { small: true, noLabels: true })}</div>` : ''}
+      ${prefs.drawing ? `<div class="report-drawing">${k.feet ? bothFeet(s.zones, { small: true, noLabels: true }) : ''}${k.massage || k.both ? bodyViews(s.body || {}, { front: T.massage.front, back: T.massage.back }) : ''}</div>` : ''}
       <p>${k.worked.length ? k.worked.map(esc).join(' · ') : R.none}</p>
       ${k.points.length ? `<p><strong>${R.points}</strong> ${k.points.map(esc).join(' · ')}</p>` : ''}
       ${k.protocol ? `<p><strong>${R.protocol}</strong> ${esc(k.protocol.name)}${k.pressure ? ` · ${R.pressure} ${k.pressure.toLowerCase()}` : ''}</p>` : ''}

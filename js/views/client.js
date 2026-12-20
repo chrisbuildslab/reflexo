@@ -9,8 +9,8 @@ import { esc, plural, newId } from '../utils/text.js';
 import { today, longDate, shortDate, age } from '../utils/dates.js';
 import { bothFeet, zoneFromKey } from '../components/foot.js';
 import { icon } from '../components/icons.js';
-import { askConfirm, askChoice, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
-import { SESSION_TYPES, typeOf } from '../data/session-types.js';
+import { askConfirm, askChoices, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
+import { SESSION_TYPES, typesOf, usesFeet } from '../data/session-types.js';
 import { initials } from './clients.js';
 import { evolutionBlock, tensionBlock, enableInsights, sparkline, levelChartBox, drawCharts } from './client-insights.js';
 
@@ -26,15 +26,18 @@ const TYPE_ICON = { emotional: 'heart', massage: 'hand', tcm: 'leaf' };
 const sensitiveCount = s => Object.values(s.zones).filter(v => v > 0).length;
 
 // Opens a new session (draft) for this client.
-// First asks which kind of session (reflexology, emotional reflexology, TCM): the form adapts to it.
+// First asks which practices (one or several, ticked; those of the client's last session are ticked already).
+// The session form shows the parts of each practice, and they can still be changed in the session.
 export async function startSession(clientId) {
   const c = getClient(clientId);
-  const type = await askChoice({
-    title: T.sessionTypes.ask(c ? c.name : ''), text: T.sessionTypes.help, cancel: T.common.cancel,
+  const last = sessionsOf(clientId).pop();
+  const types = await askChoices({
+    title: T.sessionTypes.ask(c ? c.name : ''), text: T.sessionTypes.help, ok: T.sessionTypes.start, cancel: T.common.cancel,
     choices: SESSION_TYPES.map(t => ({ id: t.id, label: T.sessionTypes[t.id], iconHtml: icon(t.icon, 'ico small') })),
+    picked: last ? typesOf(last) : ['reflexology'],
   });
-  if (!type) return;
-  store.draft = { id: newId('s'), clientId, type, date: today(), reason: '', zones: {}, points: [], emotions: [], feelings: '',
+  if (!types) return;
+  store.draft = { id: newId('s'), clientId, types, date: today(), reason: '', zones: {}, points: [], emotions: [], feelings: '',
     notes: { before: '', observations: '', reactions: '', advice: '' } };
   goTo('session-' + store.draft.id);
 }
@@ -94,7 +97,7 @@ const trackName = key => {
 };
 
 function trackingBlock(ss) {
-  const columns = ss.filter(s => typeOf(s) !== 'massage').slice(-8);
+  const columns = ss.filter(usesFeet).slice(-8);
   if (columns.length < 2) return '';
   const last = columns[columns.length - 1];
   const peak = k => Math.max(...columns.map(s => s.zones[k] || 0));
@@ -135,9 +138,10 @@ function summaryCard(c) {
 
 // Sessions as a frieze (mockup C): one chip per session, newest first; tapping one opens it.
 function sessionChip(s) {
-  const type = typeOf(s);
+  const types = typesOf(s);
   const n = sensitiveCount(s);
-  const what = type === 'reflexology' ? `${n} z.` : icon(TYPE_ICON[type]);
+  // Number of sensitive zones when the feet were noted, then a small icon for each other practice.
+  const what = (usesFeet(s) && n ? `${n} z.` : '') + types.filter(t => TYPE_ICON[t]).slice(0, 2).map(t => icon(TYPE_ICON[t])).join('');
   const d = new Date(s.date + 'T12:00');
   return `<a class="s-chip" href="#session-${s.id}" aria-label="${longDate(s.date)}">
     <b>${d.getDate()}</b><span>${d.toLocaleDateString('fr-CH', { month: 'short' })}</span><i>${what}</i></a>`;
@@ -170,7 +174,7 @@ export function showClient(id) {
     ${isNew || editing ? '' : `${summaryCard(c)}
     <button class="pri large" id="new-session">${icon('plus')} ${C.newSession}</button>
     <div id="sessions">${sessionsBlock(ss)}</div>
-    ${lastSessionBlock(ss.filter(s => typeOf(s) !== 'massage'))}
+    ${lastSessionBlock(ss.filter(usesFeet))}
     ${evolutionBlock(ss)}
     <div id="tracking">${trackingBlock(ss)}</div>
     <div id="tensions">${tensionBlock(ss)}</div>`}
