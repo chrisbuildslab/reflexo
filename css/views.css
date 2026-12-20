@@ -191,7 +191,12 @@ body.offline::before { content: attr(data-offline); position: fixed; z-index: 40
   padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
 
 /* Visual follow-up on the client file (js/views/client-insights.js) */
-.chart { width: 100%; height: auto; margin-top: 6px; color: var(--ink); }
+.chart-box { width: 100%; margin-top: 8px; }
+.chart { display: block; overflow: visible; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart-legend .key-line { width: 16px; height: 2px; border-radius: 1px; background: #D4537E; vertical-align: 3px; }
+.chart-legend .key-dash { width: 16px; height: 0; border-top: 2px dashed #72243E; border-radius: 0; background: none; vertical-align: 3px; }
 .small-text { font-size: 13px; }
 .insight-summary { margin: 10px 0 0; font-weight: 700; color: var(--acc); }
 .bar-row { display: grid; grid-template-columns: minmax(110px, 1.3fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; margin: 7px 0; font-size: 14px; }

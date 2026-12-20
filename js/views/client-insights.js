@@ -23,20 +23,45 @@ const zoneName = key => { const r = zoneFromKey(key); return r ? `${r.zone.name}
 // How often (share of sessions) → 1, 2 or 3, like the sensitivity colours.
 const heatLevel = share => (share >= 2 / 3 ? 3 : share >= 1 / 3 ? 2 : share > 0 ? 1 : 0);
 
-function chart(cols) {
-  const n = cols.length, W = 320, H = 130;
-  const strong = cols.map(s => Object.values(s.zones).filter(v => v === 3).length);
-  const other = cols.map(s => Object.values(s.zones).filter(v => v > 0 && v < 3).length);
-  const max = Math.max(4, ...cols.map((s, i) => strong[i] + other[i]));
-  const x = i => (n === 1 ? W / 2 : 16 + i * (W - 32) / (n - 1)), y = v => H - 8 - v * (H - 24) / max;
-  const area = (top, base) => `M${x(0)} ${y(base[0])} ` + top.map((v, i) => `L${x(i)} ${y(v + base[i])}`).join(' ')
-    + ` L${x(n - 1)} ${y(base[n - 1])} ` + base.map((v, i) => `L${x(n - 1 - i)} ${y(base[n - 1 - i])}`).join(' ') + 'Z';
-  const zero = Array(n).fill(0);
-  return `<svg class="chart" viewBox="0 0 ${W} 150" role="img" aria-label="${I.chartLabel}">
-    <path d="${area(other, strong)}" fill="${SENSITIVITY.colors[1]}" opacity=".6"/><path d="${area(strong, zero)}" fill="${SENSITIVITY.colors[2]}"/>
-    ${cols.map((s, i) => `<circle cx="${x(i)}" cy="${y(strong[i] + other[i])}" r="3.2" fill="${SENSITIVITY.colors[3]}"><title>${shortDate(s.date)} : ${strong[i] + other[i]}</title></circle>`).join('')}
-    ${cols.map((s, i) => `<text x="${x(i)}" y="146" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">${shortDate(s.date)}</text>`).join('')}
+// Line chart drawn at the real width of its box (crisp text and dots whatever the screen):
+// total of sensitive zones (line + light area) and strong ones (dashed), light grid with values on the left.
+function chartBox(cols) {
+  const data = cols.map(s => ({ d: shortDate(s.date), all: Object.values(s.zones).filter(v => v > 0).length, strong: Object.values(s.zones).filter(v => v === 3).length }));
+  return `<div class="chart-box" data-chart='${esc(JSON.stringify(data))}' role="img" aria-label="${I.chartLabel}"></div>`;
+}
+
+function drawChart(box) {
+  const data = JSON.parse(box.dataset.chart);
+  const W = Math.max(240, Math.round(box.clientWidth)), H = 170, left = 28, right = 10, top = 10, bottom = 26;
+  const n = data.length, max = Math.max(4, ...data.map(p => p.all));
+  const step = max <= 6 ? 2 : max <= 12 ? 4 : 5, yMax = Math.ceil(max / step) * step;
+  const x = i => (n === 1 ? (left + W - right) / 2 : left + i * (W - left - right) / (n - 1));
+  const y = v => top + (H - top - bottom) * (1 - v / yMax);
+  const line = key => data.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join(' ');
+  const ticks = [];
+  for (let v = 0; v <= yMax; v += step) ticks.push(v);
+  // Dates: as many as fit (about one per 64 px), always the first and the last.
+  const every = Math.max(1, Math.ceil(n / Math.floor((W - left - right) / 64)));
+  const showDate = i => i === 0 || i === n - 1 || (i % every === 0 && n - 1 - i >= every);
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart">
+    ${ticks.map(v => `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${left - 8}" y="${y(v) + 3.5}" text-anchor="end" class="axis">${v}</text>`).join('')}
+    <path d="${line('all')} L${x(n - 1)} ${y(0)} L${x(0)} ${y(0)} Z" fill="${SENSITIVITY.colors[2]}" opacity=".10"/>
+    <path d="${line('strong')}" fill="none" stroke="${SENSITIVITY.colors[3]}" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <path d="${line('all')}" fill="none" stroke="${SENSITIVITY.colors[2]}" stroke-width="2" stroke-linejoin="round"/>
+    ${data.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.all)}" r="3" fill="var(--bg)" stroke="${SENSITIVITY.colors[2]}" stroke-width="2"><title>${p.d} : ${p.all} (${p.strong} ${I.strong.toLowerCase()})</title></circle>`).join('')}
+    ${data.map((p, i) => showDate(i) ? `<text x="${x(i)}" y="${H - 7}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" class="axis">${p.d}</text>` : '').join('')}
   </svg>`;
+}
+
+export function drawCharts() {
+  document.querySelectorAll('.chart-box').forEach(box => {
+    drawChart(box);
+    if (!box._observed && window.ResizeObserver) {
+      let w = box.clientWidth;
+      new ResizeObserver(() => { if (Math.abs(box.clientWidth - w) > 4) { w = box.clientWidth; drawChart(box); } }).observe(box);
+      box._observed = true;
+    }
+  });
 }
 
 export function evolutionBlock(ss) {
@@ -56,8 +81,8 @@ export function evolutionBlock(ss) {
     const top = keys.map(k => ({ k, n: cols.filter(s => s.zones[k] > 0).length, before: avg(cols.slice(0, half), k), after: avg(cols.slice(half), k) }))
       .sort((a, b) => b.n - a.n).slice(0, 5);
     html += `<div class="card"><strong>${I.curve}</strong><div class="muted small-text">${I.curveHelp(cols.length)}</div>
-      ${chart(cols)}
-      <div class="legend left"><span><i style="background:${SENSITIVITY.colors[2]}"></i>${I.strong}</span><span><i style="background:${SENSITIVITY.colors[1]}"></i>${I.lighter}</span></div>
+      ${chartBox(cols)}
+      <div class="legend left chart-legend"><span><i class="key-line"></i>${I.allZones}</span><span><i class="key-dash"></i>${I.strongZones}</span></div>
       <p class="insight-summary">${summary}</p></div>
       ${top.length ? `<div class="card" style="margin-top:12px"><strong>${I.top}</strong>
         ${top.map(z => `<div class="bar-row"><span class="bar-name">${esc(zoneName(z.k))}</span>
@@ -110,6 +135,7 @@ export function heatBlock(ss) {
 
 // Slider: moves the window back in time without redrawing the whole file.
 export function enableHeat(ss) {
+  drawCharts();
   const range = $('heat-range');
   if (!range) return;
   const feet = footSessions(ss);

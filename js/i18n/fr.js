@@ -347,6 +347,8 @@ export const T = {
     chartLabel: 'Courbe du nombre de zones sensibles par séance',
     strong: 'Forte',
     lighter: 'Modérée ou légère',
+    allZones: 'Toutes les zones sensibles',
+    strongZones: 'Dont fortes',
     better: (a, b) => `↘ ${a} zones sensibles au début, ${b} à la dernière séance`,
     worse: (a, b) => `↗ ${a} zones sensibles au début, ${b} à la dernière séance`,
     same: n => `${n} zones sensibles, comme au début`,
