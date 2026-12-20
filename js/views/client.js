@@ -125,6 +125,7 @@ function trackingBlock(ss) {
 let shownClientId = null;
 let editing = false;        // the full form is open ("Modifier la fiche")
 let pickedSession = null;   // session shown under the frieze (default: the latest)
+let pickedCount = 0;        // number of sessions when it was chosen: a new session brings back the latest
 
 // Summary of the file at the top (mockup A, 2026-12-20): contacts with their buttons, then the long fields in one line.
 function summaryCard(c) {
@@ -160,7 +161,7 @@ function sessionSummary(s) {
 
 function sessionsBlock(ss) {
   if (!ss.length) return `<h2 class="section">${C.sessions}</h2><p class="muted">${C.noSession}</p>`;
-  if (!ss.some(s => s.id === pickedSession)) pickedSession = ss[ss.length - 1].id;
+  if (ss.length !== pickedCount || !ss.some(s => s.id === pickedSession)) { pickedSession = ss[ss.length - 1].id; pickedCount = ss.length; }
   const picked = ss.find(s => s.id === pickedSession);
   return `<h2 class="section">${C.sessions} <span class="muted count">· ${ss.length}</span></h2>
     <div class="s-frieze">${ss.slice().reverse().map(sessionChip).join('')}</div>${sessionSummary(picked)}`;
