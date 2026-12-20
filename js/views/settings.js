@@ -3,7 +3,8 @@
 
 import { T } from '../i18n/index.js';
 import { CONFIG } from '../config.js';
-import { localPacket, changePassword, resetToDemo } from '../utils/storage.js';
+import { store, save, localPacket, changePassword, resetToDemo } from '../utils/storage.js';
+import { esc } from '../utils/text.js';
 import { decryptWithPassword } from '../utils/crypto.js';
 import { biometricSupported, biometricEnabled, biometricKind, enableBiometric, disableBiometric, lockMinutes, setLockMinutes, LOCK_CHOICES } from '../utils/biometric.js';
 import { status, syncNow, isLinked } from '../utils/backup.js';
@@ -66,8 +67,12 @@ async function fillQuickUnlock() {
   };
 }
 
+// Practitioner's details, printed on the client reports (kept on this device, encrypted with the data).
+const ME_FIELDS = [['name', 'text'], ['title', 'text'], ['phone', 'tel'], ['email', 'email']];
+
 export function showSettings() {
   const theme = getTheme(), palette = getPalette();
+  const me = store.db.settings.practitioner || {};
   app().innerHTML = `
     <div class="pagehead"><h1>${S.title}</h1></div>
 
@@ -75,6 +80,11 @@ export function showSettings() {
     <div class="segments" role="group" aria-label="${S.appearance}">${THEMES.map(t => `<button class="${t === theme ? 'on' : ''}" data-theme-choice="${t}" aria-pressed="${t === theme}">${S.themes[t]}</button>`).join('')}</div>
     <p class="muted" style="margin:-6px 0 0">${S.themeHelp}</p>
     <div class="palettes" role="group" aria-label="${S.colours}">${PALETTES.map(p => `<button type="button" class="palette${p === palette ? ' on' : ''}" data-palette-choice="${p}" aria-pressed="${p === palette}"><span class="swatch" data-palette="${p}"><i></i><i></i></span>${S.palettes[p]}</button>`).join('')}</div>
+
+    <h2 class="section">${S.me}</h2>
+    <p class="muted" style="margin:-4px 0 10px">${S.meHelp}</p>
+    <div class="card"><div class="grid">${ME_FIELDS.map(([k, type]) => `<div><label for="me-${k}">${S.meFields[k]}</label><input id="me-${k}" data-me="${k}" type="${type}" value="${esc(me[k] || '')}"></div>`).join('')}</div>
+      <div class="row" style="margin-top:12px"><button id="save-me">${S.meSave}</button><span id="me-msg" class="muted"></span></div></div>
 
     <h2 class="section">${S.data}</h2>
     <a class="item" href="#backup">
@@ -107,6 +117,11 @@ export function showSettings() {
 
   const msg = t => { $('password-msg').textContent = t; };
 
+  $('save-me').onclick = () => {
+    store.db.settings.practitioner = Object.fromEntries([...$$('[data-me]')].map(i => [i.dataset.me, i.value.trim()]));
+    save();
+    $('me-msg').textContent = S.meSaved;
+  };
   $$('[data-palette-choice]').forEach(b => b.onclick = () => { setPalette(b.dataset.paletteChoice); showSettings(); });
   $$('[data-theme-choice]').forEach(b => b.onclick = () => { setTheme(b.dataset.themeChoice); showSettings(); });
   $$('[data-lock]').forEach(b => b.onclick = () => { setLockMinutes(Number(b.dataset.lock)); showSettings(); });

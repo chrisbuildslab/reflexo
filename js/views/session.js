@@ -80,6 +80,7 @@ export function showSession(id) {
         <div>${NOTE_TEMPLATES[k].map(t => `<button class="chip" data-word="${k}">${esc(t)}</button>`).join('')}</div>
         <textarea id="note-${k}" data-note="${k}">${esc(cur.notes[k])}</textarea></div>`).join('')}
 
+    ${isNew ? '' : `<a class="button large report-link" href="#report-${s.id}">${icon('mail')} ${T.report.open}</a>`}
     <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<button id="cancel-session" style="background:var(--surf)">${T.common.cancel}</button></div>
     </div></div>`;
 

@@ -189,3 +189,54 @@ body.locked { padding-bottom: 0; }
 body.offline::before { content: attr(data-offline); position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
   top: calc(8px + var(--safe-top)); background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600;
   padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
+
+/* Visual follow-up on the client file (js/views/client-insights.js) */
+.chart { width: 100%; height: auto; margin-top: 6px; color: var(--ink); }
+.small-text { font-size: 13px; }
+.insight-summary { margin: 10px 0 0; font-weight: 700; color: var(--acc); }
+.bar-row { display: grid; grid-template-columns: minmax(110px, 1.3fr) minmax(60px, 1fr) auto; align-items: center; gap: 10px; margin: 7px 0; font-size: 14px; }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 12px; border-radius: 6px; background: var(--surf); overflow: hidden; }
+.bar-track b { display: block; height: 100%; border-radius: 6px; }
+.bar-val { font-size: 13px; white-space: nowrap; }
+#heat-range { width: 100%; margin-top: 12px; accent-color: var(--acc); }
+.heat-dates { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.bodies.heat .bz.l1 { fill: #ED93B1; fill-opacity: 1; stroke: var(--bg); }
+.bodies.heat .bz.l2 { fill: #D4537E; }
+.bodies.heat .bz.l3 { fill: #72243E; }
+
+/* Client report (js/views/report.js) */
+.toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: var(--tap); border-bottom: 1px solid var(--line); font-weight: 600; cursor: pointer; font-size: 16px; color: var(--ink); margin: 0; text-transform: none; letter-spacing: 0; }
+.switch { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; border-radius: 14px; background: var(--surf); position: relative; cursor: pointer; transition: background .15s; margin: 0; min-height: 0; padding: 0; border: 0; }
+.switch::after { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.switch:checked { background: var(--acc-bg); }
+.switch:checked::after { transform: translateX(18px); }
+.switch:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.note { background: var(--surf); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; }
+.bubble { background: var(--card); border-radius: 18px; padding: 12px 14px; line-height: 1.5; white-space: pre-line; }
+.report-paper { background: #fff; color: #222; border-radius: 8px; padding: 28px 30px; margin-top: 18px; box-shadow: 0 2px 14px rgba(0,0,0,.12); font-size: 14px; line-height: 1.5; }
+.report-paper header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.report-paper h1 { font-size: 22px; margin: 0; color: #111; }
+.report-paper h3 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #4f7a62; margin: 18px 0 6px; }
+.report-paper p { margin: 4px 0; }
+.report-paper ul { margin: 0; padding-left: 20px; }
+.report-paper .muted { color: #777; }
+.report-me { text-align: right; font-size: 12px; color: #666; }
+.report-me strong { color: #222; font-size: 13px; }
+.report-drawing .feet, .report-drawing .bodies { max-width: 360px; margin: 0 auto; }
+.report-paper .bz { stroke: #fff; }
+.report-foot { font-size: 11px; color: #888 !important; margin-top: 24px !important; }
+@media (min-width: 1100px) {
+  .report-layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .report-layout .report-paper { margin-top: 0; }
+}
+/* Print / PDF: only the report page. */
+@media print {
+  @page { margin: 14mm; }
+  body { padding: 0 !important; background: #fff !important; }
+  body * { visibility: hidden; }
+  #report-paper, #report-paper * { visibility: visible; }
+  #report-paper { position: absolute; left: 0; top: 0; width: 100%; margin: 0; box-shadow: none; padding: 0; }
+  nav, .hover-tip, body.offline::before { display: none !important; }
+}
+.report-link { width: 100%; margin-top: 18px; background: var(--card); }

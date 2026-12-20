@@ -26,6 +26,7 @@ import { showPractices } from './views/practices.js';
 import { enableTooltips } from './components/tooltip.js';
 import { showEmotional } from './views/emotional.js';
 import { showMassage, showProtocol } from './views/massage.js';
+import { showReport } from './views/report.js';
 import { showQuiz } from './views/quiz.js';
 import { showLock } from './views/lock.js';
 import { showBackup } from './views/backup.js';
@@ -51,6 +52,7 @@ const SCREENS = [
   { prefix: 'atlas',       tab: 'practices', show: showAtlas },
   { prefix: 'emotional',   tab: 'practices', show: showEmotional },
   { prefix: 'massage',     tab: 'practices', show: showMassage },
+  { prefix: 'report-',     tab: 'clients',   show: showReport },
   { prefix: 'protocol-',   tab: 'practices', show: showProtocol },
   { prefix: 'quiz',        tab: 'settings', show: showQuiz },       // quiz: opened from Settings
   { prefix: 'backup',      tab: 'settings', show: showBackup },

@@ -59,7 +59,9 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - **≥ 1100 px** : Clients = **liste à gauche + fiche à droite** (`renderSplit` dans `app.js` ; `app('list')` / `app('detail')` dans `js/utils/dom.js` : sans écran large, les deux visent toute la zone) ; client ouvert entouré dans la liste ; enregistrer une fiche rafraîchit la liste (évènement `clients-changed`) ; chaque volet défile seul. **Séance sur deux colonnes** : `.session-layout` = `.s-head` (titre, date, motif, émotions) + `.s-visual` (pieds et points, ou protocole / silhouette / huiles du massage) fixe à gauche + `.s-notes` à droite ; sur téléphone, même ordre empilé.
 - **Noms au survol** (2026-12-19, `js/components/tooltip.js`, `enableTooltips()` dans app.js) : sur ordinateur (souris), survoler une zone du pied, un point MTC ou une zone du corps affiche aussitôt son nom près du curseur (+ l'élément sur la page émotionnelle) ; rien sur écran tactile.
 - **Hors connexion** (2026-12-20, point 9) : `sw.js` (service worker, enregistré dans app.js en https / localhost) garde une copie des fichiers de l'app : réseau d'abord (toujours la dernière version en ligne), copie si pas de réseau ; seules les réponses 200 « basic » sont gardées (jamais la page du code d'accès), `/api/` jamais ; les pages sont rangées sous `/` ; au premier passage la page envoie au service worker la liste des fichiers déjà chargés (`postMessage`) pour qu'ils soient copiés aussi. Les données restent chiffrées dans le navigateur (rien de nouveau) ; hors ligne, pastille « Hors connexion · enregistré sur cet appareil » en haut (`body.offline`), synchronisation relancée au retour du réseau. Changer le nom du cache (`CACHE` dans sw.js) efface les anciennes copies.
-- Suite prévue (choix de l'utilisateur) : 6 compte rendu client, 7 suivi plus visuel, 10 mains / oreilles / vues de côté.
+- **Compte rendu pour le client** (2026-12-20, point 6, maquette validée « tel quel ») : bouton « Compte rendu pour le client » sur une séance enregistrée → `#report-ID` (`js/views/report.js`) : interrupteurs zones travaillées / dessin (pieds ou silhouette) / conseils / prochain rendez-vous (texte libre), choix gardés dans `localStorage` `reflexo-report` ; les notes privées (avant, observations, réactions) ne sont jamais incluses. Envoi : **e-mail** (`mailto:` avec le texte), **Imprimer ou PDF** (`window.print()`, règles `@media print` qui n'impriment que `#report-paper`), **message court** (copier / partager). Une zone sur les deux pieds n'est citée qu'une fois. Mention « ne remplace pas un avis médical ». **Mes coordonnées** dans Réglages (nom, profession, téléphone, e-mail : `db.settings.practitioner`, chiffré, propre à chaque appareil — non synchronisé) en haut du document.
+- **Suivi plus visuel** (2026-12-20, point 7, les deux idées retenues) sur la fiche client (`js/views/client-insights.js`) : **Évolution** = courbe empilée des zones sensibles (fortes / autres) sur les 8 dernières séances avec phrase de tendance, **zones qui reviennent le plus** (barres n / 8 + ↘ ↗ en comparant la 1ʳᵉ et la 2ᵉ moitié), **éléments touchés** des séances émotionnelles ; **Sur la durée** = pieds en carte de chaleur (fréquence d'une zone sensible sur 6 séances : ≥ 2/3 foncé, ≥ 1/3 moyen, sinon clair) avec un curseur pour remonter dans le temps (s'il y a plus de 6 séances), silhouette des **tensions** des 5 derniers massages (`bodyViews(…, { heat: true })`). Démo : Claire a maintenant 11 séances (dont une émotionnelle et un massage).
+- Suite prévue (choix de l'utilisateur) : 10 mains / oreilles / vues de côté.
 
 ## iPhone / responsive
 
@@ -114,7 +116,7 @@ js/utils/               shapes.js (rect/ellipse/circle/line/path), dates.js, tex
                         dom.js, storage.js, crypto.js, tab-key.js (rester déverrouillé au rechargement), backup.js (synchronisation, fichier), merge.js (fusion de deux copies)
 js/components/          foot.js (sole, bothFeet, topView, pointsSvg, sensitivityLegend, zoneName, zoneAt…),
                         clock.js (horloge des méridiens), tooltip.js (noms au survol), body.js (silhouette, bodyViews), confirm.js (askConfirm, askChoice, setLeaveGuard), magnifier.js (loupe), icons.js (icon(name))
-js/views/               home, clients, client, session, new-session, practices, map, emotional, massage (+ showProtocol), session-massage, atlas, quiz, lock, backup, settings — chacune exporte showX()
+js/views/               home, clients, client, session, new-session, practices, map, emotional, massage (+ showProtocol), session-massage, report, client-insights, atlas, quiz, lock, backup, settings — chacune exporte showX()
 worker/index.js         worker Cloudflare (API de sauvegarde ; le reste = fichiers du site)
 worker/gate.js          verrou d'accès au site (secret SITE_KEY, cookie)
 wrangler.jsonc          configuration du worker (assets, liaison R2)
@@ -128,7 +130,7 @@ Conventions :
 - Clé de zone dans les séances : `'L:liver'`, `'R:solar-plexus'` → **ne jamais renommer un `id` de zone** (données existantes).
 - Contre-indications : on enregistre l'`id` ; le `label` peut changer librement. Ne jamais changer un `id`.
 - Toute donnée saisie passe par `esc()` avant d'être insérée en HTML.
-- Routes : `#practices`, `#emotional`, `#massage`, `#protocol-ID`, `#home` (défaut ; une adresse inconnue, dont les anciennes en français, ouvre l'accueil), `#clients`, `#client-ID`, `#session-ID`, `#new-session`, `#settings`, `#backup`, `#map`, `#atlas`, `#quiz`.
+- Routes : `#report-ID`, `#practices`, `#emotional`, `#massage`, `#protocol-ID`, `#home` (défaut ; une adresse inconnue, dont les anciennes en français, ouvre l'accueil), `#clients`, `#client-ID`, `#session-ID`, `#new-session`, `#settings`, `#backup`, `#map`, `#atlas`, `#quiz`.
 - Tester : `python3 -m http.server` (la sauvegarde en ligne ne répond pas en local) ; tests Playwright : création du mot de passe, verrouillage, mauvais mot de passe, sauvegarde/récupération avec un faux serveur, export/import, verrouillage auto, puis chaque écran (téléphone clair/sombre, ordinateur).
 
 ## Publication
@@ -168,6 +170,7 @@ Conventions :
 - 2026-12-18 (nuit) : correction d'un risque de perte : un nouveau navigateur envoyait ses données de démo en ligne dès la saisie du code, avant récupération. Désormais : pas d'envoi auto avant récupération ou remplacement confirmé (testé avec deux navigateurs).
 - 2026-12-18 (soir) : limite de 20 essais par minute sur la sauvegarde, mots de passe de 12 caractères, alertes SonarQube corrigées. **Code traduit en anglais** (identifiants, commentaires, classes CSS, routes, format des données) ; l'utilisateur n'ayant pas d'anciennes données, tout code de compatibilité a été retiré.
 
+- 2026-12-20 : **compte rendu pour le client** (e-mail, PDF / impression, message court ; coordonnées du praticien dans Réglages) et **suivi plus visuel** (courbe, zones récurrentes, carte de chaleur avec curseur, tensions des massages).
 - 2026-12-20 : **hors connexion** (copie des fichiers de l'app, pastille hors connexion, synchro au retour du réseau).
 - 2026-12-19 : **rechargement de la page sans redemander le mot de passe** (même onglet, dans le délai de verrouillage).
 - 2026-12-19 : **noms au survol de la souris** (point 4).

@@ -12,6 +12,7 @@ import { icon } from '../components/icons.js';
 import { askConfirm, askChoice, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
 import { SESSION_TYPES, typeOf } from '../data/session-types.js';
 import { initials } from './clients.js';
+import { evolutionBlock, heatBlock, enableHeat } from './client-insights.js';
 
 const SHORT_FIELDS = [['name'], ['birthDate', 'date'], ['phone', 'tel'], ['email', 'email']];
 // Fields with a "call" / "write" button: tel: and mailto: open the phone or the mail app.
@@ -151,7 +152,9 @@ export function showClient(id) {
     <div class="list">${ss.slice().reverse().map(sessionRow).join('') || `<p class="muted">${C.noSession}</p>`}</div>
 
     ${lastSessionBlock(ss)}
+    ${evolutionBlock(ss)}
     <div id="tracking">${trackingBlock(ss)}</div>
+    ${heatBlock(ss)}
 
     <h2 class="section">${C.file}</h2>`}
     <div class="card">
@@ -209,6 +212,7 @@ export function showClient(id) {
   });
   $('new-session').onclick = () => startSession(id);
   enableTracking(ss);
+  enableHeat(ss);
 }
 
 function enableTracking(ss) {

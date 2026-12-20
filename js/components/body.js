@@ -16,5 +16,5 @@ function zonesSvg(view, levels) {
 
 export function bodyViews(levels = {}, options = {}) {
   const fig = (view, caption) => `<figure><svg viewBox="0 0 120 260" role="img" aria-label="${caption}">${zonesSvg(view, levels)}</svg><figcaption>${caption}</figcaption></figure>`;
-  return `<div class="bodies ${options.interactive ? 'int' : ''}">${fig('F', options.front || 'Face')}${fig('B', options.back || 'Dos')}</div>`;
+  return `<div class="bodies ${options.interactive ? 'int' : ''} ${options.heat ? 'heat' : ''}">${fig('F', options.front || 'Face')}${fig('B', options.back || 'Dos')}</div>`;
 }
