@@ -282,8 +282,4 @@ body.offline::before { content: attr(data-offline); position: fixed; z-index: 40
 .mix-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 
 /* Tensions follow-up (massages) */
-.tension-legend { margin-top: 8px; }
-.tension-legend .tl { width: 10px; height: 10px; border-radius: 50%; }
-.tension-legend .tl.t2 { background: #D4537E; }
-.tension-legend .tl.t1 { background: none; border: 1.6px solid #ED93B1; }
 .track-detail .bodies { max-width: 300px; margin: 0 auto; }

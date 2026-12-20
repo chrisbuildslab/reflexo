@@ -22,9 +22,9 @@ const zoneName = key => { const r = zoneFromKey(key); return r ? `${r.zone.name}
 
 // Line chart drawn at the real width of its box (crisp text and dots whatever the screen):
 // total of sensitive zones (line + light area) and strong ones (dashed), light grid with values on the left.
-function chartBox(cols) {
-  const data = cols.map(s => ({ d: shortDate(s.date), all: Object.values(s.zones).filter(v => v > 0).length, strong: Object.values(s.zones).filter(v => v === 3).length }));
-  return `<div class="chart-box" data-chart='${esc(JSON.stringify(data))}' role="img" aria-label="${I.chartLabel}"></div>`;
+// data: [{ d: date, all, strong? }] (without "strong", only the solid line is drawn).
+function chartBox(data, label = I.chartLabel) {
+  return `<div class="chart-box" data-chart='${esc(JSON.stringify(data))}' role="img" aria-label="${esc(label)}"></div>`;
 }
 
 function drawChart(box) {
@@ -44,23 +44,24 @@ function drawChart(box) {
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart">
     ${ticks.map(v => `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${left - 8}" y="${y(v) + 3.5}" text-anchor="end" class="axis">${v}</text>`).join('')}
     <path d="${line('all')} L${x(n - 1)} ${y(0)} L${x(0)} ${y(0)} Z" fill="${SENSITIVITY.colors[2]}" opacity=".10"/>
-    <path d="${line('strong')}" fill="none" stroke="${SENSITIVITY.colors[3]}" stroke-width="1.5" stroke-dasharray="4 3"/>
+    ${'strong' in data[0] ? `<path d="${line('strong')}" fill="none" stroke="${SENSITIVITY.colors[3]}" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
     <path d="${line('all')}" fill="none" stroke="${SENSITIVITY.colors[2]}" stroke-width="2" stroke-linejoin="round"/>
-    ${data.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.all)}" r="3" fill="var(--bg)" stroke="${SENSITIVITY.colors[2]}" stroke-width="2"><title>${p.d} : ${p.all} (${p.strong} ${I.strong.toLowerCase()})</title></circle>`).join('')}
+    ${data.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.all)}" r="3" fill="var(--bg)" stroke="${SENSITIVITY.colors[2]}" stroke-width="2"><title>${p.d} : ${p.all}${'strong' in p ? ` (${p.strong} ${I.strong.toLowerCase()})` : ''}</title></circle>`).join('')}
     ${data.map((p, i) => showDate(i) ? `<text x="${x(i)}" y="${H - 7}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" class="axis">${p.d}</text>` : '').join('')}
   </svg>`;
 }
 
 // Small curve of one zone (0 = not sensitive … 3 = strong), fixed size so it never stretches.
-export function sparkline(values) {
+// max: 3 for foot sensitivity, 2 for massage tension (1 = worked, 2 = tension). colors: dot colour per value.
+export function sparkline(values, max = 3, colors = SENSITIVITY.colors) {
   const W = 104, H = 30, pad = 4, n = values.length;
   const x = i => (n === 1 ? W / 2 : pad + i * (W - 2 * pad) / (n - 1));
-  const y = v => H - pad - v * (H - 2 * pad) / 3;
+  const y = v => H - pad - v * (H - 2 * pad) / max;
   const d = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
     <line x1="${pad}" x2="${W - pad}" y1="${y(0)}" y2="${y(0)}" class="grid"/>
     <path d="${d}" fill="none" stroke="${SENSITIVITY.colors[2]}" stroke-width="1.6" stroke-linejoin="round"/>
-    ${values.map((v, i) => v ? `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 3.2 : 2.2}" fill="${SENSITIVITY.colors[v]}"/>` : '').join('')}
+    ${values.map((v, i) => v ? `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 3.2 : 2.2}" fill="${colors[v]}"/>` : '').join('')}
   </svg>`;
 }
 
@@ -116,7 +117,7 @@ export function evolutionBlock(ss) {
     const top = keys.map(k => ({ k, n: cols.filter(s => s.zones[k] > 0).length, before: avg(cols.slice(0, half), k), after: avg(cols.slice(half), k) }))
       .sort((a, b) => b.n - a.n).slice(0, 5);
     html += `<div class="card"><strong>${I.curve}</strong><div class="muted small-text">${I.curveHelp(cols.length)}</div>
-      ${chartBox(cols)}
+      ${chartBox(cols.map(s => ({ d: shortDate(s.date), all: Object.values(s.zones).filter(v => v > 0).length, strong: Object.values(s.zones).filter(v => v === 3).length })))}
       <div class="legend left chart-legend"><span><i class="key-line"></i>${I.allZones}</span><span><i class="key-dash"></i>${I.strongZones}</span></div>
       <p class="insight-summary">${summary}</p></div>
       ${top.length ? `<div class="card" style="margin-top:12px"><strong>${I.top}</strong>
@@ -133,21 +134,12 @@ export function evolutionBlock(ss) {
   return html;
 }
 
-// Tensions of the massages (2026-12-20, same idea as the zone-by-zone follow-up; replaced the feet heat map,
-// which the user found hard to read): one row per body zone with tension in the last massages,
-// one dot per massage (full = tension, ring = worked, faint = nothing), the count and the trend.
+// Tensions of the massages (2026-12-20, like the zone-by-zone follow-up; replaced the feet heat map, which the user
+// found hard to read): from two massages on, a curve of the number of tensions per massage; then one row per body
+// zone with tension, with its small curve (top = tension, middle = worked, bottom = nothing), "n / N" and the trend.
 const MAX_MASSAGES = 8;
+const TENSION_COLORS = [null, '#ED93B1', '#D4537E'];
 let openTension = null;
-
-function dots(values) {
-  const W = 104, H = 30, n = values.length, gap = n > 1 ? Math.min(13, (W - 12) / (n - 1)) : 0;
-  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${values.map((v, i) => {
-    const cx = 6 + i * gap;
-    return v === 2 ? `<circle cx="${cx}" cy="15" r="5" fill="#D4537E"/>`
-      : v === 1 ? `<circle cx="${cx}" cy="15" r="4.2" fill="none" stroke="#ED93B1" stroke-width="1.6"/>`
-      : `<circle cx="${cx}" cy="15" r="2.2" fill="var(--line)"/>`;
-  }).join('')}</svg>`;
-}
 
 export function tensionBlock(ss) {
   const massages = ss.filter(s => hasType(s, 'massage') && s.body && Object.keys(s.body).length).slice(-MAX_MASSAGES);
@@ -164,13 +156,15 @@ export function tensionBlock(ss) {
       : now && before < 0.5 ? `<span class="trend up">↗ ${T.client.trendShort.worse}</span>` : `<span class="trend">${T.client.trendShort.stable}</span>`;
     const on = openTension === k;
     return `<button class="track-row ${on ? 'on' : ''}" data-tension="${esc(k)}" aria-expanded="${on}">
-        <span class="track-name">${esc(bodyZoneName(k))}</span>${dots(values)}
+        <span class="track-name">${esc(bodyZoneName(k))}</span>${sparkline(values, 2, TENSION_COLORS)}
         <span class="track-now"><b>${count(k)} / ${massages.length}</b>${trend}</span></button>
       ${on ? `<div class="track-detail">${bodyViews({ [k]: 3 }, { heat: true, front: T.massage.front, back: T.massage.back })}</div>` : ''}`;
   };
+  const curve = massages.length >= 2 ? `<div class="card" style="margin-bottom:12px"><strong>${I.tensionCurve}</strong>
+      ${chartBox(massages.map(s => ({ d: shortDate(s.date), all: Object.values(s.body).filter(v => v === 2).length })), I.tensionCurve)}</div>` : '';
   return `<h2 class="section" style="margin-bottom:2px">${I.body}</h2><p class="muted" style="margin:0 0 10px">${I.bodyHelp(massages.length)}</p>
-    ${keys.length ? `<div class="card list track-list">${keys.map(row).join('')}</div>
-      <div class="legend left tension-legend"><span><i class="tl t2"></i>${I.tensionFelt}</span><span><i class="tl t1"></i>${I.tensionWorked}</span></div>`
+    ${curve}${keys.length ? `<div class="card list track-list">${keys.map(row).join('')}</div>
+      <p class="muted small-text" style="margin:6px 2px 0">${I.tensionLegend}</p>`
     : `<p class="muted">${I.noTension}</p>`}`;
 }
 

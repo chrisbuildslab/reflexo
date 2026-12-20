@@ -364,7 +364,8 @@ export const T = {
     emotionsHelp: n => (n > 1 ? `(${n} séances émotionnelles)` : '(1 séance émotionnelle)'),
     body: 'Tensions (massages)',
     bodyHelp: n => (n > 1 ? `Sur les ${n} derniers massages. Touchez une zone pour la voir sur la silhouette.` : 'Sur le dernier massage. Touchez une zone pour la voir sur la silhouette.'),
-    tensionFelt: 'tension', tensionWorked: 'travaillée sans tension',
+    tensionCurve: 'Tensions par massage',
+    tensionLegend: 'Petites courbes : en haut = tension, au milieu = travaillée sans tension, en bas = rien.',
     noTension: 'Aucune tension notée.',
   },
 
