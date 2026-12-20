@@ -14,6 +14,17 @@ button, input, select, textarea { font: inherit; font-size: 16px; color: inherit
 button, a.button { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; touch-action: manipulation; cursor: pointer; min-height: var(--tap); border-radius: var(--radius); border: 0; background: var(--card); padding: 0 16px; font-weight: 600; }
 button.pri, a.button.pri { background: var(--acc-bg); color: var(--acc-ink); }
 button.large, a.button.large { width: 100%; }
+a.button.hero { font-size: 19px; min-height: 64px; }
+/* Computer (mouse): lower, finer buttons (user 2026-12-20: "manquent de finesse sur ordi") */
+@media (min-width: 900px) and (hover: hover) {
+  button, a.button { min-height: 38px; font-size: 15px; padding: 0 14px; border-radius: 12px; }
+  button.large, a.button.large { min-height: 44px; width: auto; min-width: 240px; padding: 0 22px; }
+  .lock button.large, .confirm-sheet button.large { width: 100%; }
+  a.button.hero { font-size: 16px; min-height: 48px; }
+  button.chip.big { min-height: 38px; }
+  .contact-button { width: 36px !important; height: 36px !important; min-height: 36px; }
+  .contact-button svg { width: 18px; height: 18px; }
+}
 button.subtle { background: transparent; color: var(--acc); padding: 0 8px; }
 button:disabled { cursor: default; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

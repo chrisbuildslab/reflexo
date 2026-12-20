@@ -24,8 +24,6 @@ export const T = {
     sessions: n => n > 1 ? 'séances' : 'séance',
     clientsSeen: n => n > 1 ? 'clients vus' : 'client vu',
     newClients: n => n > 1 ? 'nouveaux' : 'nouveau',
-    perWeek: 'Séances par semaine',
-    thisWeek: 'cette sem.',
     kinds: 'Types de soins ce mois',
     zones: 'Zones les plus sensibles ce mois',
     nothingYet: 'Pas encore de séance ce mois-ci.',
