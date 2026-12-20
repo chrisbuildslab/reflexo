@@ -222,10 +222,12 @@ export const T = {
     noZone: 'Aucune zone sensible lors de cette séance.',
     trends: { better: 'Mieux', stable: 'Stable', worse: 'Plus sensible', new: 'Nouvelle' },
     countBetter: 'zones mieux', countNew: 'nouvelles', countGone: 'disparues',
+    trendShort: { better: 'mieux', stable: 'stable', worse: 'plus' },
+    moreZones: n => `Voir les ${n} zones`,
+    fewerZones: 'Voir moins',
     tracking: 'Suivi zone par zone',
-    trackingHelp: 'Une case par séance ; plus foncé = plus sensible. Touchez une ligne pour voir la zone sur le pied.',
+    trackingHelp: n => `Sur les ${n} dernières séances, avec le niveau actuel. Touchez une zone pour voir sa courbe et sa place sur le pied.`,
     nothing: 'Rien',
-    course: 'Parcours : ',
     file: 'Fiche client',
     call: 'Appeler',
     write: 'Écrire un e-mail',
@@ -341,6 +343,7 @@ export const T = {
 
   // Visual follow-up on the client file (client-insights.js)
   insights: {
+    none: 'Aucune',
     title: 'Évolution',
     curve: 'Zones sensibles par séance',
     curveHelp: n => `Les ${n} dernières séances`,

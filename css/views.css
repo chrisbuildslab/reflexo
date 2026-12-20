@@ -84,11 +84,21 @@ body { padding-bottom: calc(var(--tab-bar-height) + var(--safe-bottom)); }
 .trend.stable { background: var(--card); color: var(--muted); }
 .trend.worse, .trend.new { background: var(--alert); color: var(--alert-ink); }
 .card .trend.stable { background: var(--surf); }
-.track-row { display: grid; gap: 4px; align-items: center; width: 100%; min-width: max-content; padding: 3px 4px; border-radius: 10px; background: transparent; min-height: 36px; font-weight: 400; text-align: left; justify-content: stretch; }
+.track-list { padding: 4px 8px; }
+.track-row { display: grid; grid-template-columns: minmax(0, 1fr) 104px 74px; gap: 10px; align-items: center; width: 100%; padding: 8px 6px; border-radius: 10px; background: transparent; min-height: 46px; font-weight: 400; text-align: left; color: var(--ink); }
+.track-row + .track-row, .track-detail + .track-row { border-top: 1px solid var(--line); }
 button.track-row:hover, .track-row.on { background: var(--surf); }
-.track-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.track-date { font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; }
-.track-cell { height: 26px; border-radius: 7px; }
+.track-name { font-size: 14px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.track-name small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.track-now { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; font-size: 13px; }
+.track-now .trend { font-size: 12px; color: var(--muted); }
+.track-now .trend.down { color: var(--acc); }
+.track-now .trend.up { color: #D4537E; }
+.spark .grid { stroke: var(--line); stroke-width: 1; }
+.track-more { display: block; width: 100%; padding: 12px 6px; border-top: 1px solid var(--line); text-align: center; font-weight: 600; color: var(--acc); background: none; }
+.track-detail { padding: 6px 6px 12px; }
+.track-feet { max-width: 320px; margin: 4px auto 0; }
+@media (max-width: 380px) { .track-row { grid-template-columns: minmax(0, 1fr) 80px 68px; gap: 6px; } .spark { width: 80px; } }
 .diff { margin: 6px 0 0; padding-left: 18px; }
 
 /* ---------- Atlas ---------- */

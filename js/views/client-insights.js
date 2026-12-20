@@ -31,6 +31,7 @@ function chartBox(cols) {
 }
 
 function drawChart(box) {
+  if (box.dataset.kind === 'level') { drawLevelChart(box); return; }
   const data = JSON.parse(box.dataset.chart);
   const W = Math.max(240, Math.round(box.clientWidth)), H = 170, left = 28, right = 10, top = 10, bottom = 26;
   const n = data.length, max = Math.max(4, ...data.map(p => p.all));
@@ -49,6 +50,43 @@ function drawChart(box) {
     <path d="${line('strong')}" fill="none" stroke="${SENSITIVITY.colors[3]}" stroke-width="1.5" stroke-dasharray="4 3"/>
     <path d="${line('all')}" fill="none" stroke="${SENSITIVITY.colors[2]}" stroke-width="2" stroke-linejoin="round"/>
     ${data.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.all)}" r="3" fill="var(--bg)" stroke="${SENSITIVITY.colors[2]}" stroke-width="2"><title>${p.d} : ${p.all} (${p.strong} ${I.strong.toLowerCase()})</title></circle>`).join('')}
+    ${data.map((p, i) => showDate(i) ? `<text x="${x(i)}" y="${H - 7}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" class="axis">${p.d}</text>` : '').join('')}
+  </svg>`;
+}
+
+// Small curve of one zone (0 = not sensitive … 3 = strong), fixed size so it never stretches.
+export function sparkline(values) {
+  const W = 104, H = 30, pad = 4, n = values.length;
+  const x = i => (n === 1 ? W / 2 : pad + i * (W - 2 * pad) / (n - 1));
+  const y = v => H - pad - v * (H - 2 * pad) / 3;
+  const d = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    <line x1="${pad}" x2="${W - pad}" y1="${y(0)}" y2="${y(0)}" class="grid"/>
+    <path d="${d}" fill="none" stroke="${SENSITIVITY.colors[2]}" stroke-width="1.6" stroke-linejoin="round"/>
+    ${values.map((v, i) => v ? `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 3.2 : 2.2}" fill="${SENSITIVITY.colors[v]}"/>` : '').join('')}
+  </svg>`;
+}
+
+// Large curve of one zone (detail of the zone-by-zone follow-up), with the level names on the left.
+export function levelChartBox(key, cols) {
+  const data = cols.map(s => ({ d: shortDate(s.date), v: s.zones[key] || 0 }));
+  return `<div class="chart-box" data-kind="level" data-chart='${esc(JSON.stringify(data))}' role="img" aria-label="${esc(zoneName(key))}"></div>`;
+}
+
+function drawLevelChart(box) {
+  const data = JSON.parse(box.dataset.chart);
+  const names = T.sensitivity.levels;
+  const W = Math.max(240, Math.round(box.clientWidth)), H = 150, left = 66, right = 12, top = 10, bottom = 26;
+  const n = data.length;
+  const x = i => (n === 1 ? (left + W - right) / 2 : left + i * (W - left - right) / (n - 1));
+  const y = v => top + (H - top - bottom) * (1 - v / 3);
+  const every = Math.max(1, Math.ceil(n / Math.floor((W - left - right) / 64)));
+  const showDate = i => i === 0 || i === n - 1 || (i % every === 0 && n - 1 - i >= every);
+  const d = data.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p.v).toFixed(1)}`).join(' ');
+  box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="chart">
+    ${[0, 1, 2, 3].map(v => `<line x1="${left}" x2="${W - right}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${left - 8}" y="${y(v) + 3.5}" text-anchor="end" class="axis">${v ? names[v] : I.none}</text>`).join('')}
+    <path d="${d}" fill="none" stroke="${SENSITIVITY.colors[2]}" stroke-width="2" stroke-linejoin="round"/>
+    ${data.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="${p.v ? SENSITIVITY.colors[p.v] : 'var(--bg)'}" stroke="${SENSITIVITY.colors[p.v || 1]}" stroke-width="1.5"><title>${p.d} : ${p.v ? names[p.v] : I.none}</title></circle>`).join('')}
     ${data.map((p, i) => showDate(i) ? `<text x="${x(i)}" y="${H - 7}" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" class="axis">${p.d}</text>` : '').join('')}
   </svg>`;
 }

@@ -12,7 +12,7 @@ import { icon } from '../components/icons.js';
 import { askConfirm, askChoice, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
 import { SESSION_TYPES, typeOf } from '../data/session-types.js';
 import { initials } from './clients.js';
-import { evolutionBlock, heatBlock, enableHeat } from './client-insights.js';
+import { evolutionBlock, heatBlock, enableHeat, sparkline, levelChartBox, drawCharts } from './client-insights.js';
 
 const SHORT_FIELDS = [['name'], ['birthDate', 'date'], ['phone', 'tel'], ['email', 'email']];
 // Fields with a "call" / "write" button: tel: and mailto: open the phone or the mail app.
@@ -85,24 +85,39 @@ function lastSessionBlock(ss) {
     <div class="list">${rows}</div>${counts}`;
 }
 
-let trackedZone = null;   // zone selected in the follow-up table
+let trackedZone = null;
+let allZones = false;      // the follow-up shows 5 zones until "Voir les … zones"   // zone selected in the follow-up table
+
+// Zone by zone (option A, 2026-12-20): one small curve per zone over the last 8 sessions,
+// its current level and its trend; tapping a row opens the large curve and the zone on the feet.
+const trackName = key => {
+  const r = zoneFromKey(key);
+  return r ? `${esc(r.zone.name)}<small>${T.foot.shortSide[r.side]}</small>` : esc(key);
+};
 
 function trackingBlock(ss) {
-  if (ss.length < 2) return '';
-  const columns = ss.slice(-8);   // the last 8 sessions
+  const columns = ss.filter(s => typeOf(s) !== 'massage').slice(-8);
+  if (columns.length < 2) return '';
   const last = columns[columns.length - 1];
   const peak = k => Math.max(...columns.map(s => s.zones[k] || 0));
   const keys = [...new Set(columns.flatMap(s => Object.keys(s.zones).filter(k => s.zones[k] > 0)))]
     .sort((a, b) => (last.zones[b] || 0) - (last.zones[a] || 0) || peak(b) - peak(a));
-  const grid = `grid-template-columns:minmax(120px,1fr) repeat(${columns.length},34px)`;
-  const header = `<div class="track-row" style="${grid}"><span></span>${columns.map(s => `<span class="track-date">${shortDate(s.date)}</span>`).join('')}</div>`;
-  const rows = keys.map(k => `<button class="track-row ${trackedZone === k ? 'on' : ''}" style="${grid}" data-track="${k}" aria-pressed="${trackedZone === k}">
-      <span class="track-name">${zoneLabel(k)}</span>${columns.map(s => `<span class="track-cell" style="background:${SENSITIVITY.colors[s.zones[k] || 0] || 'var(--zone-fill)'}"></span>`).join('')}</button>`).join('');
-  const legend = `<div class="legend left" style="margin-top:8px">${levels.map((n, i) => `<span><i style="border-radius:3px;background:${SENSITIVITY.colors[i] || 'var(--zone-fill)'}"></i>${i ? n : C.nothing}</span>`).join('')}</div>`;
-  const detail = trackedZone ? `<div class="feet-panel" style="margin-top:12px">${bothFeet({}, { small: true, highlight: trackedZone, noLabels: true })}
-      <p style="text-align:center;margin:8px 0 0"><strong>${zoneLabel(trackedZone)}</strong><br><span class="muted">${C.course}${columns.map(s => s.zones[trackedZone] ? levels[s.zones[trackedZone]].toLowerCase() : '—').join(' → ')}</span></p></div>` : '';
-  return `<h2 class="section" style="margin-bottom:2px">${C.tracking}</h2><p class="muted" style="margin:0 0 10px">${C.trackingHelp}</p>
-    <div class="card" style="padding:12px"><div class="scroll">${header}${rows}</div>${legend}</div>${detail}`;
+  const row = k => {
+    const values = columns.map(s => s.zones[k] || 0);
+    const now = values[values.length - 1];
+    const before = values.slice(0, -1).reduce((t, v) => t + v, 0) / (values.length - 1);
+    const trend = now < before - 0.25 ? `<span class="trend down">↘ ${C.trendShort.better}</span>`
+      : now > before + 0.25 ? `<span class="trend up">↗ ${C.trendShort.worse}</span>` : `<span class="trend">${C.trendShort.stable}</span>`;
+    const on = trackedZone === k;
+    return `<button class="track-row ${on ? 'on' : ''}" data-track="${k}" aria-expanded="${on}">
+        <span class="track-name">${trackName(k)}</span>${sparkline(values)}
+        <span class="track-now"><b style="color:${now ? SENSITIVITY.colors[now] : 'var(--muted)'}">${now ? levels[now] : C.nothing}</b>${trend}</span></button>
+      ${on ? `<div class="track-detail">${levelChartBox(k, columns)}
+        <div class="track-feet">${bothFeet({}, { small: true, highlight: k, noLabels: true })}</div></div>` : ''}`;
+  };
+  return `<h2 class="section" style="margin-bottom:2px">${C.tracking}</h2><p class="muted" style="margin:0 0 10px">${C.trackingHelp(columns.length)}</p>
+    <div class="card list track-list">${(allZones ? keys : keys.slice(0, 5)).map(row).join('')}
+      ${keys.length > 5 ? `<button class="link track-more" id="track-more">${allZones ? C.fewerZones : C.moreZones(keys.length)}</button>` : ''}</div>`;
 }
 
 /* ---------- Screen ---------- */
@@ -131,7 +146,7 @@ export function showClient(id) {
   // A new client is a draft (store.clientDraft) until "Enregistrer": only the form is shown.
   const isNew = !getClient(id) && store.clientDraft?.id === id;
   const c = isNew ? store.clientDraft : getClient(id);
-  if (shownClientId !== id) { trackedZone = null; shownClientId = id; }
+  if (shownClientId !== id) { trackedZone = null; allZones = false; shownClientId = id; }
   if (!c) { goTo('clients'); return; }
   const ss = sessionsOf(id);
   const a = age(c.birthDate);
@@ -216,9 +231,12 @@ export function showClient(id) {
 }
 
 function enableTracking(ss) {
+  const more = $('track-more');
+  if (more) more.onclick = () => { allZones = !allZones; $('tracking').innerHTML = trackingBlock(ss); enableTracking(ss); drawCharts(); };
   $$('[data-track]').forEach(b => b.onclick = () => {
     trackedZone = trackedZone === b.dataset.track ? null : b.dataset.track;
     $('tracking').innerHTML = trackingBlock(ss);
     enableTracking(ss);
+    drawCharts();
   });
 }
