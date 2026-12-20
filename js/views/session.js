@@ -15,7 +15,7 @@ import { icon } from '../components/icons.js';
 import { askConfirm, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
 import { EMOTIONS, elementsOf, elementZonesCss } from '../data/emotions.js';
 import { ELEMENTS } from '../data/meridians.js';
-import { SESSION_TYPES, typesOf, usesFeet } from '../data/session-types.js';
+import { SESSION_TYPES, typesOf } from '../data/session-types.js';
 import { massageSectionsHtml, setupMassage, massageDefaults } from './session-massage.js';
 
 const levels = T.sensitivity.levels;
@@ -33,6 +33,8 @@ export function showSession(id) {
   cur.emotions = cur.emotions || [];
   cur.types = typesOf(cur);
   delete cur.type;
+  // A session noted before TCM was a separate practice may hold points: TCM is ticked so they stay visible.
+  if ((cur.points || []).length && !cur.types.includes('tcm')) cur.types = SESSION_TYPES.map(t => t.id).filter(id => id === 'tcm' || cur.types.includes(id));
   // Previous session of the same client, for the dotted reminder.
   const previous = sessionsOf(c.id).filter(x => x.id !== cur.id && x.date <= cur.date).pop();
   const reminder = previous ? previous.zones : null;
@@ -52,7 +54,10 @@ export function showSession(id) {
   function draw() {
   const emotional = cur.types.includes('emotional');
   const massage = cur.types.includes('massage');
-  const feet = usesFeet(cur);
+  // Reflex zones only for reflexology (plain or emotional); TCM points only when TCM is ticked.
+  const zonesMap = cur.types.includes('reflexology') || emotional;
+  const tcm = cur.types.includes('tcm');
+  const feet = zonesMap || tcm;
   if (massage) massageDefaults(cur);
   const typeChips = SESSION_TYPES.map(t => {
     const on = cur.types.includes(t.id);
@@ -78,15 +83,16 @@ export function showSession(id) {
       <textarea id="session-feelings">${esc(cur.feelings || '')}</textarea>
     </div><style id="emotion-style"></style>` : ''}
     </div><div class="s-visual">
-    ${feet ? `
+    ${zonesMap ? `
     <h2>${S.map}</h2>${emotional ? `<p class="muted" style="margin:-4px 0 6px">${T.emotional.mapHint}</p>` : ''}
     <p class="muted" style="margin:-4px 0 10px">${S.mapHelp}</p>
     <div class="feet-panel"><div id="foot-map"></div>${magnifierHelp()}</div>
     <div id="zone-info" aria-live="polite"></div>${sensitivityLegend()}
     ${previous ? `<p class="muted" style="text-align:center;margin:6px 0 0">${S.reminder(longDate(previous.date))}</p>` : ''}
     <div id="zone-chips" style="margin-top:12px"></div>
-
-    <h2 class="section">${S.points}</h2>
+    ` : ''}
+    ${tcm ? `
+    <h2 class="${zonesMap ? 'section' : ''}">${S.points}</h2>
     <p class="muted" style="margin:-4px 0 10px">${S.pointsHelp}</p>
     <div class="feet-panel" id="points-map"></div>
     <div class="search" style="margin-top:12px">${icon('search')}<input id="point-search" type="search" autocomplete="off" placeholder="${S.addPoint}" aria-label="${S.addPoint}"></div>
@@ -105,8 +111,9 @@ export function showSession(id) {
     <div class="row" style="margin-top:16px"><button class="pri" id="save-session" style="flex:1">${S.save}</button>${isNew ? '' : `<button id="delete-session">${T.common.delete}</button>`}<button id="cancel-session" style="background:var(--surf)">${T.common.cancel}</button></div>
     </div></div>`;
 
-  if (feet) setupFoot();
-  function setupFoot() {
+  if (zonesMap) setupZones();
+  if (tcm) setupPoints();
+  function setupZones() {
   // Foot map
   const describe = k => zoneName(k) + ' : ' + levels[cur.zones[k] || 0].toLowerCase();
   const drawMap = () => {
@@ -132,7 +139,9 @@ export function showSession(id) {
     info: describe,
   });
   $('foot-map').addEventListener('mouseover', e => { const k = e.target.dataset?.z; if (k) $('zone-info').textContent = describe(k); });
+  }
 
+  function setupPoints() {
   // Worked points: foot map (touch = tick / untick), search, chips.
   const togglePoint = code => {
     cur.points = cur.points.includes(code) ? cur.points.filter(x => x !== code) : [...cur.points, code];
@@ -233,7 +242,8 @@ export function showSession(id) {
     if (emotional) cur.feelings = $('session-feelings').value.trim();
     $$('[data-note]').forEach(t => { cur.notes[t.dataset.note] = t.value.trim(); });
     // What belongs to a practice removed from the session is not kept.
-    if (!feet) { cur.zones = {}; cur.points = []; }
+    if (!zonesMap) cur.zones = {};
+    if (!tcm) cur.points = [];
     if (!emotional) { cur.emotions = []; cur.feelings = ''; }
     if (!massage) ['protocol', 'pressure', 'body', 'oils'].forEach(k => delete cur[k]);
     const i = store.db.sessions.findIndex(x => x.id === cur.id);

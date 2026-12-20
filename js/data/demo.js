@@ -5,7 +5,7 @@ import { newId } from '../utils/text.js';
 
 export function demoData() {
   const claire = newId('c'), marc = newId('c'), jean = newId('c');
-  return {
+  const data = {
     clients: [
       { id: claire, name: 'Claire Dumont', birthDate: '1984-03-12', phone: '079 000 00 00', email: 'claire@exemple.ch',
         reason: 'Stress, sommeil léger, digestion lente', history: 'Appendicectomie (2002)', treatments: 'Aucun',
@@ -21,7 +21,7 @@ export function demoData() {
       ...[[126, 3], [112, 3], [98, 2], [84, 2], [70, 2], [56, 1]].map(([d, n]) => ({ id: newId('s'), clientId: claire, date: daysAgo(d), reason: 'Suivi',
         zones: { 'L:solar-plexus': 3, 'R:solar-plexus': n, 'L:stomach': n, 'R:stomach': 2, 'L:small-intestine': 2, 'R:small-intestine': n, 'L:neck': 3, 'R:neck': n, 'R:liver': 2, 'L:head': 1 },
         points: ['PC6'], notes: { before: '', observations: '', reactions: '', advice: '' } })),
-      { id: newId('s'), clientId: claire, types: ['reflexology', 'emotional'], date: daysAgo(7), reason: 'Période chargée',
+      { id: newId('s'), clientId: claire, types: ['reflexology', 'emotional', 'tcm'], date: daysAgo(7), reason: 'Période chargée',
         emotions: ['anger', 'worry'], feelings: 'Tensions au travail, dort mal depuis deux semaines',
         zones: { 'R:liver': 2, 'R:gallbladder': 1, 'L:stomach': 1 }, points: ['LR3'],
         notes: { before: '', observations: '', reactions: 'Respiration plus ample', advice: 'Marche dans la nature\nCoucher plus tôt' } },
@@ -55,4 +55,7 @@ export function demoData() {
         notes: { before: 'Nuque raide', observations: 'Tensions à la base des orteils', reactions: 'Détente profonde', advice: 'Revoir dans 3 semaines' } },
     ],
   };
+  // Demo sessions with worked points are reflexology + TCM.
+  data.sessions.forEach(s => { if (!s.types) s.types = s.points.length ? ['reflexology', 'tcm'] : ['reflexology']; });
+  return data;
 }
