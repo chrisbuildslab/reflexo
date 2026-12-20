@@ -214,8 +214,6 @@ body.offline::before { content: attr(data-offline); position: fixed; z-index: 40
 .bar-track { height: 12px; border-radius: 6px; background: var(--surf); overflow: hidden; }
 .bar-track b { display: block; height: 100%; border-radius: 6px; }
 .bar-val { font-size: 13px; white-space: nowrap; }
-#heat-range { width: 100%; margin-top: 12px; accent-color: var(--acc); }
-.heat-dates { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .bodies.heat .bz.l1 { fill: #ED93B1; fill-opacity: 1; stroke: var(--bg); }
 .bodies.heat .bz.l2 { fill: #D4537E; }
 .bodies.heat .bz.l3 { fill: #72243E; }
@@ -288,3 +286,10 @@ body.offline::before { content: attr(data-offline); position: fixed; z-index: 40
 .mix { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin: 10px 0 8px; }
 .mix-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); }
 .mix-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+
+/* Tensions follow-up (massages) */
+.tension-legend { margin-top: 8px; }
+.tension-legend .tl { width: 10px; height: 10px; border-radius: 50%; }
+.tension-legend .tl.t2 { background: #D4537E; }
+.tension-legend .tl.t1 { background: none; border: 1.6px solid #ED93B1; }
+.track-detail .bodies { max-width: 300px; margin: 0 auto; }

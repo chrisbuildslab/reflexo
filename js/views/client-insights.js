@@ -1,27 +1,24 @@
 // Visual follow-up on the client file (mockup "7", 2026-12-20, both ideas kept):
 //   - evolutionBlock: curve of sensitive zones per session, zones that come back most (with their trend),
 //     elements of the emotional sessions;
-//   - heatBlock: feet coloured by how often each zone was sensitive (slider to go back in time),
-//     and the body silhouette with the tensions of the last massages.
+//   - tensionBlock: tensions of the last massages, one row per body zone.
 
 import { T } from '../i18n/index.js';
 import { SENSITIVITY } from '../config.js';
 import { $, $$ } from '../utils/dom.js';
 import { esc } from '../utils/text.js';
 import { shortDate } from '../utils/dates.js';
-import { bothFeet, zoneFromKey } from '../components/foot.js';
+import { zoneFromKey } from '../components/foot.js';
 import { bodyViews } from '../components/body.js';
+import { bodyZoneName } from '../data/body-zones.js';
 import { typeOf } from '../data/session-types.js';
 import { elementsOf, EMOTION_ELEMENTS } from '../data/emotions.js';
 import { ELEMENTS } from '../data/meridians.js';
 
 const I = T.insights;
-const WINDOW = 6;   // sessions shown at once on the heat map
 const footSessions = ss => ss.filter(s => typeOf(s) !== 'massage');
 const zoneName = key => { const r = zoneFromKey(key); return r ? `${r.zone.name} · ${T.foot.shortSide[r.side]}` : key; };
 
-// How often (share of sessions) → 1, 2 or 3, like the sensitivity colours.
-const heatLevel = share => (share >= 2 / 3 ? 3 : share >= 1 / 3 ? 2 : share > 0 ? 1 : 0);
 
 // Line chart drawn at the real width of its box (crisp text and dots whatever the screen):
 // total of sensitive zones (line + light area) and strong ones (dashed), light grid with values on the left.
@@ -136,54 +133,52 @@ export function evolutionBlock(ss) {
   return html;
 }
 
-// Heat map: the state is the last session of the window (index in the foot sessions).
-let heatEnd = null;
+// Tensions of the massages (2026-12-20, same idea as the zone-by-zone follow-up; replaced the feet heat map,
+// which the user found hard to read): one row per body zone with tension in the last massages,
+// one dot per massage (full = tension, ring = worked, faint = nothing), the count and the trend.
+const MAX_MASSAGES = 8;
+let openTension = null;
 
-function heatFeet(feet, end) {
-  const win = feet.slice(Math.max(0, end - WINDOW + 1), end + 1);
-  const levels = {};
-  for (const k of new Set(win.flatMap(s => Object.keys(s.zones).filter(z => s.zones[z] > 0)))) {
-    levels[k] = heatLevel(win.filter(s => s.zones[k] > 0).length / win.length);
-  }
-  return { win, levels };
+function dots(values) {
+  const W = 104, H = 30, n = values.length, gap = n > 1 ? Math.min(13, (W - 12) / (n - 1)) : 0;
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${values.map((v, i) => {
+    const cx = 6 + i * gap;
+    return v === 2 ? `<circle cx="${cx}" cy="15" r="5" fill="#D4537E"/>`
+      : v === 1 ? `<circle cx="${cx}" cy="15" r="4.2" fill="none" stroke="#ED93B1" stroke-width="1.6"/>`
+      : `<circle cx="${cx}" cy="15" r="2.2" fill="var(--line)"/>`;
+  }).join('')}</svg>`;
 }
 
-export function heatBlock(ss) {
-  const feet = footSessions(ss);
-  const massages = ss.filter(s => typeOf(s) === 'massage' && s.body && Object.keys(s.body).length).slice(-5);
-  if (feet.length < 2 && !massages.length) return '';
-  let html = `<h2 class="section">${I.heatTitle}</h2>`;
-  if (feet.length >= 2) {
-    const end = heatEnd === null || heatEnd >= feet.length ? feet.length - 1 : heatEnd;
-    const { win, levels } = heatFeet(feet, end);
-    html += `<div class="card"><strong>${I.heat}</strong><div class="muted small-text">${I.heatHelp}</div>
-      <div id="heat-feet" style="margin-top:8px">${bothFeet(levels, { small: true, noLabels: true })}</div>
-      ${feet.length > WINDOW ? `<input type="range" id="heat-range" min="${WINDOW - 1}" max="${feet.length - 1}" value="${end}" aria-label="${I.heatSlider}">` : ''}
-      <div class="heat-dates muted small-text"><span>${shortDate(win[0].date)}</span><span id="heat-label">${I.heatWindow(win.length, end === feet.length - 1)}</span><span>${shortDate(win[win.length - 1].date)}</span></div></div>`;
-  }
-  if (massages.length) {
-    const keys = new Set(massages.flatMap(s => Object.keys(s.body).filter(k => s.body[k] === 2)));
-    const levels = {};
-    keys.forEach(k => { levels[k] = heatLevel(massages.filter(s => s.body[k] === 2).length / massages.length); });
-    html += `<div class="card" style="margin-top:12px"><strong>${I.body}</strong><div class="muted small-text">${I.bodyHelp(massages.length)}</div>
-      ${keys.size ? bodyViews(levels, { heat: true, front: T.massage.front, back: T.massage.back }) : `<p class="muted">${I.noTension}</p>`}</div>`;
-  }
-  return html;
-}
-
-// Slider: moves the window back in time without redrawing the whole file.
-export function enableHeat(ss) {
-  drawCharts();
-  const range = $('heat-range');
-  if (!range) return;
-  const feet = footSessions(ss);
-  range.oninput = () => {
-    heatEnd = Number(range.value);
-    const { win, levels } = heatFeet(feet, heatEnd);
-    $('heat-feet').innerHTML = bothFeet(levels, { small: true, noLabels: true });
-    const dates = $$('.heat-dates span');
-    dates[0].textContent = shortDate(win[0].date);
-    dates[2].textContent = shortDate(win[win.length - 1].date);
-    $('heat-label').textContent = I.heatWindow(win.length, heatEnd === feet.length - 1);
+export function tensionBlock(ss) {
+  const massages = ss.filter(s => typeOf(s) === 'massage' && s.body && Object.keys(s.body).length).slice(-MAX_MASSAGES);
+  if (!massages.length) return '';
+  const last = massages[massages.length - 1];
+  const keys = [...new Set(massages.flatMap(s => Object.keys(s.body).filter(k => s.body[k] === 2)))];
+  const count = k => massages.filter(s => s.body[k] === 2).length;
+  keys.sort((a, b) => (last.body[b] === 2) - (last.body[a] === 2) || count(b) - count(a));
+  const row = k => {
+    const values = massages.map(s => s.body[k] || 0);
+    const before = massages.slice(0, -1).filter(s => s.body[k] === 2).length / Math.max(1, massages.length - 1);
+    const now = last.body[k] === 2;
+    const trend = massages.length < 2 ? '' : !now && before > 0 ? `<span class="trend down">↘ ${T.client.trendShort.better}</span>`
+      : now && before < 0.5 ? `<span class="trend up">↗ ${T.client.trendShort.worse}</span>` : `<span class="trend">${T.client.trendShort.stable}</span>`;
+    const on = openTension === k;
+    return `<button class="track-row ${on ? 'on' : ''}" data-tension="${esc(k)}" aria-expanded="${on}">
+        <span class="track-name">${esc(bodyZoneName(k))}</span>${dots(values)}
+        <span class="track-now"><b>${count(k)} / ${massages.length}</b>${trend}</span></button>
+      ${on ? `<div class="track-detail">${bodyViews({ [k]: 3 }, { heat: true, front: T.massage.front, back: T.massage.back })}</div>` : ''}`;
   };
+  return `<h2 class="section" style="margin-bottom:2px">${I.body}</h2><p class="muted" style="margin:0 0 10px">${I.bodyHelp(massages.length)}</p>
+    ${keys.length ? `<div class="card list track-list">${keys.map(row).join('')}</div>
+      <div class="legend left tension-legend"><span><i class="tl t2"></i>${I.tensionFelt}</span><span><i class="tl t1"></i>${I.tensionWorked}</span></div>`
+    : `<p class="muted">${I.noTension}</p>`}`;
+}
+
+export function enableInsights(ss) {
+  drawCharts();
+  $$('[data-tension]').forEach(b => b.onclick = () => {
+    openTension = openTension === b.dataset.tension ? null : b.dataset.tension;
+    $('tensions').innerHTML = tensionBlock(ss);
+    enableInsights(ss);
+  });
 }

@@ -17,7 +17,7 @@ export function demoData() {
         reason: 'Tensions cervicales', history: '', treatments: 'Aucun', contraindications: [] },
     ],
     sessions: [
-      // Claire: a longer follow-up (sensitive zones going down), plus one emotional session and one massage.
+      // Claire: a longer follow-up (sensitive zones going down), plus one emotional session and three massages.
       ...[[126, 3], [112, 3], [98, 2], [84, 2], [70, 2], [56, 1]].map(([d, n]) => ({ id: newId('s'), clientId: claire, date: daysAgo(d), reason: 'Suivi',
         zones: { 'L:solar-plexus': 3, 'R:solar-plexus': n, 'L:stomach': n, 'R:stomach': 2, 'L:small-intestine': 2, 'R:small-intestine': n, 'L:neck': 3, 'R:neck': n, 'R:liver': 2, 'L:head': 1 },
         points: ['PC6'], notes: { before: '', observations: '', reactions: '', advice: '' } })),
@@ -28,6 +28,12 @@ export function demoData() {
       { id: newId('s'), clientId: claire, type: 'massage', date: daysAgo(3), reason: 'Détente', protocol: 'p-back', pressure: 'soft',
         body: { 'B:trapezius-l': 2, 'B:trapezius-r': 2, 'B:nape': 2, 'B:upper-back': 1, 'B:lower-back': 1 }, oils: ['sweet-almond', 'lavender'],
         zones: {}, points: [], notes: { before: '', observations: '', reactions: '', advice: 'Bien s’hydrater' } },
+      { id: newId('s'), clientId: claire, type: 'massage', date: daysAgo(24), reason: 'Nuque raide', protocol: 'p-neck', pressure: 'medium',
+        body: { 'B:trapezius-l': 2, 'B:trapezius-r': 2, 'B:nape': 2, 'B:lower-back': 2, 'B:upper-back': 1 }, oils: ['sweet-almond'],
+        zones: {}, points: [], notes: { before: '', observations: '', reactions: '', advice: '' } },
+      { id: newId('s'), clientId: claire, type: 'massage', date: daysAgo(52), reason: 'Dos', protocol: 'p-back', pressure: 'medium',
+        body: { 'B:trapezius-r': 2, 'B:lower-back': 2, 'B:upper-back': 2 }, oils: ['sweet-almond'],
+        zones: {}, points: [], notes: { before: '', observations: '', reactions: '', advice: '' } },
       { id: newId('s'), clientId: claire, date: daysAgo(42), reason: 'Suivi',
         zones: { 'L:solar-plexus': 3, 'R:solar-plexus': 3, 'L:stomach': 2, 'R:stomach': 2, 'L:small-intestine': 2, 'R:small-intestine': 2, 'L:head': 1, 'R:liver': 2, 'L:neck': 2 },
         points: ['PC6', 'HT7'],

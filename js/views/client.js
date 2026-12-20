@@ -12,7 +12,7 @@ import { icon } from '../components/icons.js';
 import { askConfirm, askChoice, setLeaveGuard, clearLeaveGuard } from '../components/confirm.js';
 import { SESSION_TYPES, typeOf } from '../data/session-types.js';
 import { initials } from './clients.js';
-import { evolutionBlock, heatBlock, enableHeat, sparkline, levelChartBox, drawCharts } from './client-insights.js';
+import { evolutionBlock, tensionBlock, enableInsights, sparkline, levelChartBox, drawCharts } from './client-insights.js';
 
 const SHORT_FIELDS = [['name'], ['birthDate', 'date'], ['phone', 'tel'], ['email', 'email']];
 // Fields with a "call" / "write" button: tel: and mailto: open the phone or the mail app.
@@ -173,7 +173,7 @@ export function showClient(id) {
     ${lastSessionBlock(ss.filter(s => typeOf(s) !== 'massage'))}
     ${evolutionBlock(ss)}
     <div id="tracking">${trackingBlock(ss)}</div>
-    ${heatBlock(ss)}`}
+    <div id="tensions">${tensionBlock(ss)}</div>`}
     ${isNew || editing ? `${isNew ? '' : `<h2 class="section">${C.file}</h2>`}
     <div class="card">
       <div class="grid">${SHORT_FIELDS.map(([k, type]) => {
@@ -241,7 +241,7 @@ function enableSummary(id, ss) {
   $('edit-client').onclick = () => { editing = true; showClient(id); };
   $('new-session').onclick = () => startSession(id);
   enableTracking(ss);
-  enableHeat(ss);
+  enableInsights(ss);
 }
 
 
