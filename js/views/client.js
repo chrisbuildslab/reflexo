@@ -21,9 +21,9 @@ const contactHref = (k, v = '') => k === 'phone' ? `tel:${v.replace(/[^\d+]/g, '
 const LONG_FIELDS = ['reason', 'history', 'treatments'];
 const levels = T.sensitivity.levels;
 const C = T.client;
+const TYPE_ICON = { emotional: 'heart', massage: 'hand', tcm: 'leaf' };
 
 const sensitiveCount = s => Object.values(s.zones).filter(v => v > 0).length;
-const daysSince = date => Math.round((new Date(today() + 'T12:00') - new Date(date + 'T12:00')) / 86400000);
 
 // Opens a new session (draft) for this client.
 // First asks which kind of session (reflexology, emotional reflexology, TCM): the form adapts to it.
@@ -122,31 +122,55 @@ function trackingBlock(ss) {
 
 /* ---------- Screen ---------- */
 
-function sessionRow(s) {
-  const n = sensitiveCount(s);
-  const pts = s.points.length ? ' · ' + s.points.join(', ') : '';
-  const kind = typeOf(s) === 'reflexology' ? '' : ` <span class="type-tag">${T.sessionTypes.short[typeOf(s)]}</span>`;
-  return `<a class="item" href="#session-${s.id}"><span class="item-body"><span class="item-title">${longDate(s.date)}</span>${kind}<br>
-    <span class="item-sub">${esc(s.reason) || '—'} · ${plural(n, C.sensitiveZone, C.sensitiveZones)}${pts}</span></span>${icon('chevron')}</a>`;
-}
-
-function keyFigures(ss) {
-  if (!ss.length) return '';
-  const last = ss[ss.length - 1];
-  return `<div class="tiles three" style="margin-bottom:12px">
-    <div class="tile small night"><span class="tile-number">${ss.length}</span><span class="tile-sub">${C.statSessions(ss.length)}</span></div>
-    <div class="tile small mint"><span class="tile-number">${sensitiveCount(last)}</span><span class="tile-sub">${C.statSensitive}</span></div>
-    <div class="tile small yellow"><span class="tile-number">${C.ago(daysSince(last.date))}</span><span class="tile-sub">${C.statLast}</span></div>
-  </div>`;
-}
-
 let shownClientId = null;
+let editing = false;        // the full form is open ("Modifier la fiche")
+let pickedSession = null;   // session shown under the frieze (default: the latest)
+
+// Summary of the file at the top (mockup A, 2026-12-20): contacts with their buttons, then the long fields in one line.
+function summaryCard(c) {
+  const contact = k => c[k] ? `<div class="sum-row"><span class="sum-val">${esc(c[k])}</span>
+      <a class="contact-button" href="${contactHref(k, c[k])}" aria-label="${CONTACT[k].label}">${icon(CONTACT[k].icon)}</a></div>` : '';
+  const more = [c.history, c.treatments].filter(Boolean).map(esc).join(' · ');
+  return `<div class="card sum-card">${contact('phone')}${contact('email')}
+    <div class="sum-row"><span class="muted sum-more">${more || C.noDetails}</span>
+      <button class="link" id="edit-client">${C.edit} ›</button></div></div>`;
+}
+
+// Sessions as a frieze (mockup C): one chip per session, newest first; the chosen one is summed up underneath.
+function sessionChip(s) {
+  const type = typeOf(s);
+  const n = sensitiveCount(s);
+  const what = type === 'reflexology' ? `${n} z.` : icon(TYPE_ICON[type]);
+  const d = new Date(s.date + 'T12:00');
+  const on = s.id === pickedSession;
+  return `<button class="s-chip ${on ? 'on' : ''}" data-pick="${s.id}" aria-pressed="${on}" aria-label="${longDate(s.date)}">
+    <b>${d.getDate()}</b><span>${d.toLocaleDateString('fr-CH', { month: 'short' })}</span><i>${what}</i></button>`;
+}
+
+function sessionSummary(s) {
+  const type = typeOf(s);
+  const tensions = Object.values(s.body || {}).filter(v => v === 2).length;
+  const bits = [esc(s.reason),
+    type === 'massage' ? plural(tensions, C.tension, C.tensions) : plural(sensitiveCount(s), C.sensitiveZone, C.sensitiveZones),
+    type === 'emotional' && (s.emotions || []).length ? plural(s.emotions.length, C.emotion, C.emotions) : '',
+    s.points.length ? s.points.join(', ') : ''].filter(Boolean);
+  return `<div class="card s-sum"><strong>${longDate(s.date)}</strong>${type === 'reflexology' ? '' : ` <span class="type-tag">${T.sessionTypes.short[type]}</span>`}
+    <div class="muted">${bits.join(' · ')}</div><a class="link" href="#session-${s.id}">${C.open} ›</a></div>`;
+}
+
+function sessionsBlock(ss) {
+  if (!ss.length) return `<h2 class="section">${C.sessions}</h2><p class="muted">${C.noSession}</p>`;
+  if (!ss.some(s => s.id === pickedSession)) pickedSession = ss[ss.length - 1].id;
+  const picked = ss.find(s => s.id === pickedSession);
+  return `<h2 class="section">${C.sessions} <span class="muted count">· ${ss.length}</span></h2>
+    <div class="s-frieze">${ss.slice().reverse().map(sessionChip).join('')}</div>${sessionSummary(picked)}`;
+}
 
 export function showClient(id) {
   // A new client is a draft (store.clientDraft) until "Enregistrer": only the form is shown.
   const isNew = !getClient(id) && store.clientDraft?.id === id;
   const c = isNew ? store.clientDraft : getClient(id);
-  if (shownClientId !== id) { trackedZone = null; allZones = false; shownClientId = id; }
+  if (shownClientId !== id) { trackedZone = null; allZones = false; editing = false; pickedSession = null; shownClientId = id; }
   if (!c) { goTo('clients'); return; }
   const ss = sessionsOf(id);
   const a = age(c.birthDate);
@@ -160,18 +184,14 @@ export function showClient(id) {
       <div><h1 style="font-size:clamp(26px,6vw,34px);font-weight:800">${esc(c.name || T.clients.defaultName)}</h1><div class="muted">${subtitle}</div></div>
     </div>
     ${contraindications.length ? `<div class="alert">${icon('alert')}<span><strong>${C.contraindicationsFlagged}</strong> ${contraindications.map(esc).join(', ')}</span></div>` : ''}
-    ${isNew ? '' : `${keyFigures(ss)}
+    ${isNew || editing ? '' : `${summaryCard(c)}
     <button class="pri large" id="new-session">${icon('plus')} ${C.newSession}</button>
-
-    <h2 class="section">${C.sessions}</h2>
-    <div class="list">${ss.slice().reverse().map(sessionRow).join('') || `<p class="muted">${C.noSession}</p>`}</div>
-
-    ${lastSessionBlock(ss)}
+    <div id="sessions">${sessionsBlock(ss)}</div>
+    ${lastSessionBlock(ss.filter(s => typeOf(s) !== 'massage'))}
     ${evolutionBlock(ss)}
     <div id="tracking">${trackingBlock(ss)}</div>
-    ${heatBlock(ss)}
-
-    <h2 class="section">${C.file}</h2>`}
+    ${heatBlock(ss)}`}
+    ${isNew || editing ? `${isNew ? '' : `<h2 class="section">${C.file}</h2>`}
     <div class="card">
       <div class="grid">${SHORT_FIELDS.map(([k, type]) => {
         const input = `<input id="f-${k}" data-field="${k}" type="${type || 'text'}" value="${esc(c[k])}">`;
@@ -187,7 +207,9 @@ export function showClient(id) {
       <div class="row" style="margin-top:16px"><button class="pri" id="save-client">${C.save}</button>${isNew
         ? `<button id="cancel-client" style="background:var(--surf)">${T.common.cancel}</button>`
         : `<button id="delete-client" style="background:var(--surf)">${C.delete}</button>`}<span id="msg" class="muted"></span></div>
-    </div>`;
+    </div>${isNew ? '' : `<button class="link close-edit" id="close-edit">${C.closeEdit}</button>`}` : ''}`;
+
+  if (!isNew && !editing) { enableSummary(id, ss); return; }
 
   $$('[data-contact]').forEach(a => {
     const field = $(`f-${a.dataset.contact}`);
@@ -210,7 +232,7 @@ export function showClient(id) {
     c.contraindications = contra;
     if (!c.name) c.name = T.clients.noName;
     if (isNew) { store.db.clients.push(c); store.clientDraft = null; }
-    save(); showClient(id); message(C.saved);
+    editing = false; save(); showClient(id); message(C.saved);
     document.dispatchEvent(new Event('clients-changed'));   // refreshes the list pane on a computer
   };
   if (isNew) {
@@ -225,9 +247,29 @@ export function showClient(id) {
     store.db.sessions = store.db.sessions.filter(s => s.clientId !== id);
     save(); goTo('clients');
   });
+  $('close-edit').onclick = async () => {
+    if (fields() !== initial && !(await askConfirm(leaveTexts))) return;
+    clearLeaveGuard(); editing = false; showClient(id);
+  };
+}
+
+function enableSummary(id, ss) {
+  clearLeaveGuard();
+  $('edit-client').onclick = () => { editing = true; showClient(id); };
   $('new-session').onclick = () => startSession(id);
+  enablePicks(ss);
   enableTracking(ss);
   enableHeat(ss);
+}
+
+function enablePicks(ss) {
+  $$('[data-pick]').forEach(b => b.onclick = () => {
+    pickedSession = b.dataset.pick;
+    const strip = document.querySelector('.s-frieze'), left = strip.scrollLeft;
+    $('sessions').innerHTML = sessionsBlock(ss);
+    document.querySelector('.s-frieze').scrollLeft = left;
+    enablePicks(ss);
+  });
 }
 
 function enableTracking(ss) {
