@@ -74,11 +74,9 @@ function lastSessionBlock(ss) {
       const a = previous.zones[k] || 0, b = last.zones[k] || 0;
       if (a && !b) gone++; else if (!a && b) added++; else if (b < a) better++;
     });
-    counts = `<div class="tiles three" style="margin-top:10px">
-      <div class="tile small mint"><span class="tile-number">${better}</span><span class="tile-sub">${C.countBetter}</span></div>
-      <div class="tile small" style="background:var(--alert);color:var(--alert-ink)"><span class="tile-number">${added}</span><span class="tile-sub">${C.countNew}</span></div>
-      <div class="tile small" style="background:var(--card);color:var(--ink)"><span class="tile-number">${gone}</span><span class="tile-sub">${C.countGone}</span></div>
-    </div>`;
+    // One discreet line (the three big tiles drew too much attention, 2026-12-20).
+    const parts = [better && C.countLine.better(better), added && C.countLine.added(added), gone && C.countLine.gone(gone)].filter(Boolean);
+    counts = parts.length ? `<p class="muted counts-line">${parts.join(' · ')}</p>` : '';
   }
   const sub = previous ? C.comparedTo(longDate(last.date)) + longDate(previous.date) : C.first(longDate(last.date));
   return `<h2 class="section" style="margin-bottom:2px">${C.last}</h2><p class="muted" style="margin:0 0 10px">${sub}</p>
@@ -124,8 +122,6 @@ function trackingBlock(ss) {
 
 let shownClientId = null;
 let editing = false;        // the full form is open ("Modifier la fiche")
-let pickedSession = null;   // session shown under the frieze (default: the latest)
-let pickedCount = 0;        // number of sessions when it was chosen: a new session brings back the latest
 
 // Summary of the file at the top (mockup A, 2026-12-20): contacts with their buttons, then the long fields in one line.
 function summaryCard(c) {
@@ -137,41 +133,27 @@ function summaryCard(c) {
       <button class="link" id="edit-client">${C.edit} ›</button></div></div>`;
 }
 
-// Sessions as a frieze (mockup C): one chip per session, newest first; the chosen one is summed up underneath.
+// Sessions as a frieze (mockup C): one chip per session, newest first; tapping one opens it.
 function sessionChip(s) {
   const type = typeOf(s);
   const n = sensitiveCount(s);
   const what = type === 'reflexology' ? `${n} z.` : icon(TYPE_ICON[type]);
   const d = new Date(s.date + 'T12:00');
-  const on = s.id === pickedSession;
-  return `<button class="s-chip ${on ? 'on' : ''}" data-pick="${s.id}" aria-pressed="${on}" aria-label="${longDate(s.date)}">
-    <b>${d.getDate()}</b><span>${d.toLocaleDateString('fr-CH', { month: 'short' })}</span><i>${what}</i></button>`;
-}
-
-function sessionSummary(s) {
-  const type = typeOf(s);
-  const tensions = Object.values(s.body || {}).filter(v => v === 2).length;
-  const bits = [esc(s.reason),
-    type === 'massage' ? plural(tensions, C.tension, C.tensions) : plural(sensitiveCount(s), C.sensitiveZone, C.sensitiveZones),
-    type === 'emotional' && (s.emotions || []).length ? plural(s.emotions.length, C.emotion, C.emotions) : '',
-    s.points.length ? s.points.join(', ') : ''].filter(Boolean);
-  return `<div class="card s-sum"><strong>${longDate(s.date)}</strong>${type === 'reflexology' ? '' : ` <span class="type-tag">${T.sessionTypes.short[type]}</span>`}
-    <div class="muted">${bits.join(' · ')}</div><a class="link" href="#session-${s.id}">${C.open} ›</a></div>`;
+  return `<a class="s-chip" href="#session-${s.id}" aria-label="${longDate(s.date)}">
+    <b>${d.getDate()}</b><span>${d.toLocaleDateString('fr-CH', { month: 'short' })}</span><i>${what}</i></a>`;
 }
 
 function sessionsBlock(ss) {
   if (!ss.length) return `<h2 class="section">${C.sessions}</h2><p class="muted">${C.noSession}</p>`;
-  if (ss.length !== pickedCount || !ss.some(s => s.id === pickedSession)) { pickedSession = ss[ss.length - 1].id; pickedCount = ss.length; }
-  const picked = ss.find(s => s.id === pickedSession);
   return `<h2 class="section">${C.sessions} <span class="muted count">· ${ss.length}</span></h2>
-    <div class="s-frieze">${ss.slice().reverse().map(sessionChip).join('')}</div>${sessionSummary(picked)}`;
+    <div class="s-frieze">${ss.slice().reverse().map(sessionChip).join('')}</div>`;
 }
 
 export function showClient(id) {
   // A new client is a draft (store.clientDraft) until "Enregistrer": only the form is shown.
   const isNew = !getClient(id) && store.clientDraft?.id === id;
   const c = isNew ? store.clientDraft : getClient(id);
-  if (shownClientId !== id) { trackedZone = null; allZones = false; editing = false; pickedSession = null; shownClientId = id; }
+  if (shownClientId !== id) { trackedZone = null; allZones = false; editing = false; shownClientId = id; }
   if (!c) { goTo('clients'); return; }
   const ss = sessionsOf(id);
   const a = age(c.birthDate);
@@ -258,20 +240,10 @@ function enableSummary(id, ss) {
   clearLeaveGuard();
   $('edit-client').onclick = () => { editing = true; showClient(id); };
   $('new-session').onclick = () => startSession(id);
-  enablePicks(ss);
   enableTracking(ss);
   enableHeat(ss);
 }
 
-function enablePicks(ss) {
-  $$('[data-pick]').forEach(b => b.onclick = () => {
-    pickedSession = b.dataset.pick;
-    const strip = document.querySelector('.s-frieze'), left = strip.scrollLeft;
-    $('sessions').innerHTML = sessionsBlock(ss);
-    document.querySelector('.s-frieze').scrollLeft = left;
-    enablePicks(ss);
-  });
-}
 
 function enableTracking(ss) {
   const more = $('track-more');

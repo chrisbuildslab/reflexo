@@ -219,7 +219,7 @@ export const T = {
     first: d => `${d} · première séance`,
     noZone: 'Aucune zone sensible lors de cette séance.',
     trends: { better: 'Mieux', stable: 'Stable', worse: 'Plus sensible', new: 'Nouvelle' },
-    countBetter: 'zones mieux', countNew: 'nouvelles', countGone: 'disparues',
+    countLine: { better: n => `${n} mieux`, added: n => n > 1 ? `${n} nouvelles` : `${n} nouvelle`, gone: n => n > 1 ? `${n} disparues` : `${n} disparue` },
     trendShort: { better: 'mieux', stable: 'stable', worse: 'plus' },
     moreZones: n => `Voir les ${n} zones`,
     fewerZones: 'Voir moins',
@@ -230,9 +230,6 @@ export const T = {
     edit: 'Modifier la fiche',
     closeEdit: 'Fermer sans modifier',
     noDetails: 'Antécédents, traitements…',
-    open: 'Ouvrir la séance',
-    tension: 'tension', tensions: 'tensions',
-    emotion: 'émotion', emotions: 'émotions',
     call: 'Appeler',
     write: 'Écrire un e-mail',
     fields: {

@@ -271,9 +271,9 @@ body.offline::before { content: attr(data-offline); position: fixed; z-index: 40
 .s-chip span { font-size: 12px; color: var(--muted); }
 .s-chip i { font-style: normal; font-size: 12px; color: var(--muted); height: 18px; display: flex; align-items: center; }
 .s-chip i svg { width: 16px; height: 16px; }
-.s-chip.on { border-color: var(--acc); }
-.s-sum { margin-top: 4px; }
-.s-sum .link { display: inline-block; margin-top: 8px; font-weight: 600; color: var(--acc); text-decoration: none; }
+.s-chip { text-decoration: none; }
+.s-chip:hover { border-color: var(--acc); }
+.counts-line { margin: 8px 2px 0; font-size: 14px; }
 .close-edit { display: block; margin: 12px auto 0; color: var(--acc); background: none; font-weight: 600; }
 
 /* Home = the month at a glance (2026-12-20, mockup B) */
