@@ -1,8 +1,8 @@
 // Reflex zones of the sole (schematic map, to be checked against your school).
 //
 // Coordinates: 200 × 470 drawing, toes at the top, heel at the bottom,
-// described for the RIGHT FOOT with the inner edge (big toe) on the left.
-// The left foot is drawn mirrored.
+// inner edge (big toe) on the left, for both feet (each foot has its own list below).
+// On screen the feet are seen from below (practitioner's view): the right foot is drawn mirrored, on the left.
 //
 // Guide lines (see GUIDE_LINES): toe base y≈103, diaphragm y≈172, waist y≈258, heel y≈364.
 //
@@ -78,7 +78,7 @@ const RIGHT = [
   { id: 'ileocecal-valve', name: 'Valve iléo-cæcale', system: 'digestive', shapes: [path('M154 302 C161 299 166 306 162 313 C158 317 151 315 150 309 Z')] },
 ];
 
-// Left foot only (same coordinates, the drawing is mirrored).
+// Left foot only (same coordinates; on screen the left foot is drawn as is, on the right).
 const LEFT = [
   { id: 'heart',        name: 'Cœur',             system: 'circulatory', shapes: [path('M84 146 C92 138 110 138 116 148 C118 160 106 168 96 166 C86 164 82 156 84 146 Z')] },
   { id: 'stomach',      name: 'Estomac',          system: 'digestive', shapes: [path('M34 178 C56 176 86 176 104 182 C106 200 100 216 88 222 C66 226 46 220 38 210 C32 200 30 188 34 178 Z')] },

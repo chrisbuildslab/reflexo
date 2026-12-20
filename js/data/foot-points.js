@@ -1,4 +1,4 @@
-// Position of TCM points on the foot drawings (right foot, 200 × 470 frame).
+// Position of TCM points on the foot drawings (200 × 470 frame, big toe on the left; the right foot is drawn mirrored).
 // view: 'top' or 'sole'. The code must exist in js/data/meridians.js.
 // label (optional): where to write the code relative to the point — 'right' (default on the left of the drawing), 'left', 'above', 'below'.
 

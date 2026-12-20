@@ -49,7 +49,7 @@ Contexte suisse romand : facturation Tarif 590, LPD (données de santé = donné
 - Zones du pied : style **« plein »** (zones pleines **bleu ardoise** `#d4dcea` / sombre `#34405a`, lignes `#aab6cc`, nom au toucher ; choisi le 2026-12-17 car le gris se confondait avec le fond). Autres styles disponibles via `CONFIG.mapStyle` : `'outline'` trait fin avec noms, `'system'` couleurs par système (défaut `'filled'`).
 - Sensibilité en **gamme de rose** (`#ED93B1`, `#D4537E`, `#72243E`).
 - Notes de séance : les mots proposés se cochent/décochent (pastille jaune quand le mot est dans le texte).
-- Convention des vues plantaires : pied gauche à gauche, gros orteils vers l'intérieur.
+- **Convention des vues plantaires : vue du dessous, côté praticien** (correction de l'utilisateur 2026-12-20 : les zones étaient inversées) : **pied droit à gauche, pied gauche à droite**, gros orteils vers le milieu ; c'est donc le pied droit qui est dessiné en miroir (`MIRRORED = 'R'` dans `js/components/foot.js`). La vue du **dessus** du pied (points MTC) reste vue d'en haut, comme sur soi : là c'est le pied gauche qui serait en miroir (`flipped(side, 'top')`).
 - **Pied réaliste** (2026-12-17) : semelle + 5 orteils séparés, ombre de voûte, zones aux contours libres (`path()`) calées sur 4 lignes repères (base des orteils 103, diaphragme 172, taille 258, talon 364). Lignes : colonne, uretère, nerf sciatique (`line()`), avec une zone de toucher invisible plus large (`.line-target`, 18 unités). **Méthode Ingham** (choix de l'utilisateur 2026-12-19) : emplacements d'après le manuel de Dwight Byers, *Better Health with Foot Reflexology* (Ingham Publishing, 10ᵉ éd. 2001), tels que décrits dans la thèse Somchock (Flinders, 2006) ; ajustés le 2026-12-19 : surrénales / reins / uretères vers l'intérieur (zones 2-3, à cheval sur la taille), vésicule biliaire (zones 3-4, un tiers au-dessus de la taille), foie élargi, valve iléo-cæcale remontée (zones 4-5, mi-chemin taille-bassin) et côlon ascendant raccourci, estomac droit réduit à la zone 1, pancréas déplacés, sigmoïde sur la ligne du talon (pied gauche), nerf sciatique plus bas sur le talon. Planche de l'école de l'utilisateur non fournie (à demander pour affiner).
 - Les tracés réflexes sont **schématiques** et varient selon les écoles : à valider par l'utilisateur.
 
@@ -126,7 +126,7 @@ assets/                 icônes de l'app, CREDITS.md (licences)
 ```
 
 Conventions :
-- Repère des dessins du pied : 200 × 470, **pied droit, bord intérieur à gauche** ; le pied gauche est un miroir.
+- Repère des dessins du pied : 200 × 470, **bord intérieur (gros orteil) à gauche** pour les deux pieds (chaque pied a sa liste de zones) ; à l'écran, plante vue du dessous : le pied droit est dessiné en miroir, à gauche.
 - **Code entièrement en anglais** (identifiants, commentaires, classes CSS, clés des textes) ; textes affichés et contenus (noms des zones, localisations) en français.
 - Clé de zone dans les séances : `'L:liver'`, `'R:solar-plexus'` → **ne jamais renommer un `id` de zone** (données existantes).
 - Contre-indications : on enregistre l'`id` ; le `label` peut changer librement. Ne jamais changer un `id`.
@@ -171,6 +171,7 @@ Conventions :
 - 2026-12-18 (nuit) : correction d'un risque de perte : un nouveau navigateur envoyait ses données de démo en ligne dès la saisie du code, avant récupération. Désormais : pas d'envoi auto avant récupération ou remplacement confirmé (testé avec deux navigateurs).
 - 2026-12-18 (soir) : limite de 20 essais par minute sur la sauvegarde, mots de passe de 12 caractères, alertes SonarQube corrigées. **Code traduit en anglais** (identifiants, commentaires, classes CSS, routes, format des données) ; l'utilisateur n'ayant pas d'anciennes données, tout code de compatibilité a été retiré.
 
+- 2026-12-20 : **pieds en vue du dessous** (pied droit à gauche, pied gauche à droite) partout : réflexo, réflexo émotionnelle, séances, suivi, loupe, compte rendu, points MTC de la plante.
 - 2026-12-20 : boutons plus fins sur ordinateur ; « Séances par semaine » retiré de l'accueil.
 - 2026-12-20 : fiche client allégée : pastilles de la frise = lien direct vers la séance, chiffres de la dernière séance sur une ligne ; « Sur la durée » retiré (option 1) ; tensions des massages en lignes par zone comme le suivi des pieds (demande de l'utilisateur).
 - 2026-12-20 : **fiche client réorganisée** (résumé en haut, séances en frise) ; accueil refait en **tableau de bord du mois** (maquette B).
