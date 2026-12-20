@@ -139,3 +139,16 @@ window.addEventListener('hashchange', async () => {
 });
 // A reload in the same tab reopens unlocked (within the lock delay); otherwise the lock screen.
 resumeTab(lockMinutes(CONFIG.lockMinutes)).then(ok => { render(); if (ok) syncQuietly(); });
+
+// Offline: keep a copy of the app's files (sw.js). Not in the Claude preview, where it cannot run.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* the app still works online */ });
+  navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({
+    files: performance.getEntriesByType('resource').map(e => e.name).filter(u => u.startsWith(location.origin)),
+  })).catch(() => { /* ignored */ });
+}
+// A discreet note while offline; back online, the data is synchronised again.
+const showConnection = () => { document.body.dataset.offline = T.offline; document.body.classList.toggle('offline', !navigator.onLine); };
+window.addEventListener('offline', showConnection);
+window.addEventListener('online', () => { showConnection(); if (isUnlocked()) syncQuietly(); });
+showConnection();

@@ -332,6 +332,8 @@ export const T = {
     protocolWarning: list => `Attention avec ce protocole : ${list}.`,
   },
 
+  offline: 'Hors connexion · enregistré sur cet appareil',
+
   practices: {
     title: 'Pratiques',
     soon: 'Bientôt',

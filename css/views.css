@@ -184,3 +184,8 @@ body.locked { padding-bottom: 0; }
 .hover-tip { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity .1s;
   background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 8px; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .hover-tip.on { opacity: 1; }
+
+/* Offline note (js/app.js): the data stays on this device and is synchronised when back online. */
+body.offline::before { content: attr(data-offline); position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  top: calc(8px + var(--safe-top)); background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 600;
+  padding: 6px 14px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); pointer-events: none; white-space: nowrap; max-width: calc(100vw - 24px); overflow: hidden; text-overflow: ellipsis; }
