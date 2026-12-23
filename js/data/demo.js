@@ -17,10 +17,16 @@ export function demoData() {
         reason: 'Tensions cervicales', history: '', treatments: 'Aucun', contraindications: [] },
     ],
     sessions: [
-      // Claire: a longer follow-up (sensitive zones going down), plus one emotional session and three massages.
+      // Claire: a longer follow-up (sensitive zones going down), plus three emotional sessions and three massages.
       ...[[126, 3], [112, 3], [98, 2], [84, 2], [70, 2], [56, 1]].map(([d, n]) => ({ id: newId('s'), clientId: claire, date: daysAgo(d), reason: 'Suivi',
         zones: { 'L:solar-plexus': 3, 'R:solar-plexus': n, 'L:stomach': n, 'R:stomach': 2, 'L:small-intestine': 2, 'R:small-intestine': n, 'L:neck': 3, 'R:neck': n, 'R:liver': 2, 'L:head': 1 },
         points: ['PC6'], notes: { before: '', observations: '', reactions: '', advice: '' } })),
+      { id: newId('s'), clientId: claire, types: ['reflexology', 'emotional'], date: daysAgo(42), reason: 'Fatigue',
+        emotions: ['anger', 'frustration', 'anxiety', 'worry'], feelings: 'Beaucoup de pression au travail',
+        zones: { 'L:solar-plexus': 2, 'R:liver': 2, 'L:neck': 2, 'L:stomach': 1 }, points: [], notes: { before: '', observations: '', reactions: '', advice: '' } },
+      { id: newId('s'), clientId: claire, types: ['reflexology', 'emotional'], date: daysAgo(28), reason: 'Suivi',
+        emotions: ['anger', 'worry', 'sadness'], feelings: 'Un peu mieux, mais triste',
+        zones: { 'L:solar-plexus': 2, 'R:liver': 1, 'L:neck': 1 }, points: [], notes: { before: '', observations: '', reactions: '', advice: '' } },
       { id: newId('s'), clientId: claire, types: ['reflexology', 'emotional', 'tcm'], date: daysAgo(7), reason: 'Période chargée',
         emotions: ['anger', 'worry'], feelings: 'Tensions au travail, dort mal depuis deux semaines',
         zones: { 'R:liver': 2, 'R:gallbladder': 1, 'L:stomach': 1 }, points: ['LR3'],

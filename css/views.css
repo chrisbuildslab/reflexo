@@ -283,3 +283,7 @@ body.offline::before { content: attr(data-offline); position: fixed; z-index: 40
 
 /* Tensions follow-up (massages) */
 .track-detail .bodies { max-width: 300px; margin: 0 auto; }
+
+/* Elements of the emotional sessions (rows like the zone-by-zone follow-up, not tappable) */
+.track-row.static { cursor: default; }
+.el-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }

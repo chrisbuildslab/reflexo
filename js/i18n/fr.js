@@ -362,6 +362,7 @@ export const T = {
     arrows: '↘ moins sensible ces derniers temps · ↗ plus sensible',
     emotions: 'Éléments touchés',
     emotionsHelp: n => (n > 1 ? `(${n} séances émotionnelles)` : '(1 séance émotionnelle)'),
+    elementsHelp: n => `Sur les ${n} dernières séances émotionnelles : la courbe monte avec le nombre d’émotions de l’élément exprimées.`,
     body: 'Tensions (massages)',
     bodyHelp: n => (n > 1 ? `Sur les ${n} derniers massages. Touchez une zone pour la voir sur la silhouette.` : 'Sur le dernier massage. Touchez une zone pour la voir sur la silhouette.'),
     tensionCurve: 'Tensions par massage',

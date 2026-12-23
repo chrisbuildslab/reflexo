@@ -53,14 +53,14 @@ function drawChart(box) {
 
 // Small curve of one zone (0 = not sensitive … 3 = strong), fixed size so it never stretches.
 // max: 3 for foot sensitivity, 2 for massage tension (1 = worked, 2 = tension). colors: dot colour per value.
-export function sparkline(values, max = 3, colors = SENSITIVITY.colors) {
+export function sparkline(values, max = 3, colors = SENSITIVITY.colors, stroke = SENSITIVITY.colors[2]) {
   const W = 104, H = 30, pad = 4, n = values.length;
   const x = i => (n === 1 ? W / 2 : pad + i * (W - 2 * pad) / (n - 1));
   const y = v => H - pad - v * (H - 2 * pad) / max;
   const d = values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
   return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">
     <line x1="${pad}" x2="${W - pad}" y1="${y(0)}" y2="${y(0)}" class="grid"/>
-    <path d="${d}" fill="none" stroke="${SENSITIVITY.colors[2]}" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>
     ${values.map((v, i) => v ? `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 3.2 : 2.2}" fill="${colors[v]}"/>` : '').join('')}
   </svg>`;
 }
@@ -104,7 +104,8 @@ export function evolutionBlock(ss) {
   const feet = footSessions(ss);
   const emotional = ss.filter(s => hasType(s, 'emotional') && (s.emotions || []).length);
   if (feet.length < 2 && !emotional.length) return '';
-  let html = `<h2 class="section">${I.title}</h2>`;
+  // The elements block has its own heading once there are two emotional sessions.
+  let html = feet.length >= 2 || emotional.length < 2 ? `<h2 class="section">${I.title}</h2>` : '';
   if (feet.length >= 2) {
     const cols = feet.slice(-8);
     const count = s => Object.values(s.zones).filter(v => v > 0).length;
@@ -126,12 +127,35 @@ export function evolutionBlock(ss) {
           <span class="muted bar-val">${z.n} / ${cols.length}${z.after < z.before - 0.2 ? ' · ↘' : z.after > z.before + 0.2 ? ' · ↗' : ''}</span></div>`).join('')}
         <p class="muted small-text" style="margin:6px 0 0">${I.arrows}</p></div>` : ''}`;
   }
-  if (emotional.length) {
-    const counts = EMOTION_ELEMENTS.map(el => ({ el, n: emotional.filter(s => elementsOf(s.emotions).some(x => x.id === el.id)).length })).filter(x => x.n);
-    html += `<div class="card" style="margin-top:12px"><strong>${I.emotions}</strong> <span class="muted small-text">${I.emotionsHelp(emotional.length)}</span>
-      <div style="margin-top:8px">${counts.sort((a, b) => b.n - a.n).map(x => `<span class="chip static" style="background:${x.el.soft};color:#1d2a22">${ELEMENTS[x.el.id].name} · ${x.n}</span>`).join('')}</div></div>`;
-  }
+  if (emotional.length) html += elementsBlock(emotional.slice(-8));
   return html;
+}
+
+// Elements of the emotional sessions (2026-12-23, user's choice: a small curve per element like the zones):
+// one row per element seen, its curve = how many of the session's emotions belong to it, "n / N" and the trend.
+// With a single emotional session, the elements are shown as chips.
+function elementsBlock(list) {
+  const perSession = el => list.map(s => (s.emotions || []).filter(id => elementsOf([id]).some(x => x.id === el.id)).length);
+  const rows = EMOTION_ELEMENTS.map(el => ({ el, values: perSession(el) })).map(r => ({ ...r, n: r.values.filter(Boolean).length })).filter(r => r.n);
+  const head = `<strong>${I.emotions}</strong> <span class="muted small-text">${I.emotionsHelp(list.length)}</span>`;
+  if (list.length < 2) {
+    return `<div class="card" style="margin-top:12px">${head}
+      <div style="margin-top:8px">${rows.map(r => `<span class="chip static" style="background:${r.el.soft};color:#1d2a22">${ELEMENTS[r.el.id].name}</span>`).join('')}</div></div>`;
+  }
+  const last = list.length - 1;
+  rows.sort((a, b) => b.values[last] - a.values[last] || b.n - a.n);
+  const max = Math.max(1, ...rows.flatMap(r => r.values));
+  const row = r => {
+    const color = ELEMENTS[r.el.id].color;
+    const now = r.values[last], before = r.values.slice(0, -1).reduce((t, v) => t + v, 0) / last;
+    const trend = now < before - 0.25 ? `<span class="trend down">↘ ${T.client.trendShort.better}</span>`
+      : now > before + 0.25 ? `<span class="trend up">↗ ${T.client.trendShort.worse}</span>` : `<span class="trend">${T.client.trendShort.stable}</span>`;
+    return `<div class="track-row static"><span class="track-name"><i class="el-dot" style="background:${r.el.soft}"></i>${ELEMENTS[r.el.id].name}</span>
+      ${sparkline(r.values, max, Array(max + 1).fill(color), color)}
+      <span class="track-now"><b>${r.n} / ${list.length}</b>${trend}</span></div>`;
+  };
+  return `<h2 class="section" style="margin-bottom:2px">${I.emotions}</h2><p class="muted" style="margin:0 0 10px">${I.elementsHelp(list.length)}</p>
+    <div class="card list track-list">${rows.map(row).join('')}</div>`;
 }
 
 // Tensions of the massages (2026-12-20, like the zone-by-zone follow-up; replaced the feet heat map, which the user
